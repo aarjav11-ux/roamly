@@ -44,7 +44,7 @@ label.f{display:block;margin:6px 0}label.f>input,label.f>select,label.f>textarea
 </style>
 </head>
 <body>
-<header><h1>✈ Roamly</h1><select id="tripSel"></select><button id="newTrip">+ New trip</button><span class="grow"></span><button class="pill" data-act="share">Share</button><button class="ghost" data-act="settings">⋯ Trip settings</button></header>
+<header><h1>✈ Roamly</h1><select id="tripSel"></select><button id="newTrip">+ New trip</button><span class="grow"></span><span id="sync" class="mute" style="font-size:12px"></span><button class="pill" data-act="collab">👥 Collaborate</button><button class="pill" data-act="share">Share</button><button class="ghost" data-act="settings">⋯ Trip settings</button></header>
 <div id="banner" hidden style="background:var(--acc2);color:var(--acc);padding:8px 16px"></div>
 <main><div id="side"></div><div id="map"></div></main>
 <div id="modal" hidden><div class="card" id="mbody"></div></div>
@@ -58,7 +58,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const save=(remote=true)=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}if(remote)schedulePush()};
 function mkTrip(name,dest,start,days){return{id:uid(),name,dest,start,days:Array.from({length:days},()=>({id:uid(),sub:'',items:[]})),saved:[],sections:[],res:[],expenses:[],budget:0,currency:'₹',travelers:['You'],notes:'',journal:{},skipped:[]}}
 function migrate(t){t.dest??=t.name.replace(/^(Trip to|Weekend in)\s*/i,'');t.sections??=[];t.res??=[];t.currency??='$';t.travelers??=['You'];t.journal??={};t.skipped??=[];
  t.days.forEach(d=>{d.sub??='';if(d.places){d.items=d.places.map(p=>({...p,type:'place'}));delete d.places}});
@@ -211,10 +211,43 @@ async function shareModal(t){t.shared=true;save();const url=location.origin+loca
  modal(`<h3>Share this trip</h3><p class="mute">Send this link to friends. When they open it, they get their own copy of the trip. Changes made after that won't sync between you.</p><textarea id="shareUrl" rows="4" readonly>${esc(url)}</textarea>
  <div class="row" style="margin-top:8px"><button data-act="copy">Copy link</button><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Check out my trip plan: '+url)}"><button class="pill">WhatsApp</button></a><button class="ghost" data-act="close">Close</button></div>`)}
 
+// ---------- Google Sheets sync ----------
+const syncEl=document.getElementById('sync');let pushT,pushing=false,dirty=false;
+const setSync=s=>syncEl.textContent=T().sync?s:'';
+const wire=t=>{const {id,...r}=t,o={id,...r,res:r.res.map(({file,...x})=>x)};delete o.rev;delete o.sync;return o};
+function adopt(t,remote,rev){const keep={id:t.id,sync:true,rev,sort:t.sort,showBal:t.showBal,showBrk:t.showBrk,hideSteps:t.hideSteps};
+ const files=Object.fromEntries((t.res||[]).filter(r=>r.file).map(r=>[r.id,[r.file,r.fileName]]));
+ Object.keys(t).forEach(k=>delete t[k]);Object.assign(t,migrate(remote),keep);t.res.forEach(r=>{if(files[r.id])[r.file,r.fileName]=files[r.id]})}
+function schedulePush(){const t=T();if(!t?.sync||!S.syncUrl)return;dirty=true;setSync('Saving…');clearTimeout(pushT);pushT=setTimeout(push,1200)}
+async function push(){const t=T();if(!t.sync||pushing)return;pushing=true;dirty=false;
+ try{const r=await fetch(S.syncUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({trip:wire(t),base:t.rev||0})}).then(r=>r.json());
+  if(r.ok){t.rev=r.rev;setSync('☁ Saved to Sheets')}else if(r.conflict){adopt(t,r.trip,r.rev);flash('A tripmate changed this trip at the same time. Showing their latest version — please redo your last edit.');render()}
+  save(false)}catch(e){setSync('⚠ Offline – will retry');dirty=true;setTimeout(push,8000)}pushing=false;if(dirty)schedulePush()}
+async function pull(){const t=T();if(!t?.sync||!S.syncUrl||pushing||dirty)return;
+ try{const r=await fetch(`${S.syncUrl}?id=${encodeURIComponent(t.id)}&since=${t.rev||0}`).then(r=>r.json());
+  if(r.ok&&r.trip&&!dirty&&!pushing){const typing=side.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if(typing)return;
+   adopt(t,r.trip,r.rev);save(false);render();setSync('☁ Updated by a tripmate')}else if(r.ok)setSync('☁ Synced')}catch(e){setSync('⚠ Offline')}}
+setInterval(pull,5000);document.addEventListener('visibilitychange',()=>!document.hidden&&pull());
+function collabModal(t){const link=t.sync&&S.syncUrl?location.origin+location.pathname+'#join='+b64u(new TextEncoder().encode(JSON.stringify({u:S.syncUrl,id:t.id}))):'';
+ modal(`<h3>👥 Plan together</h3><p class="mute">Trips are saved to your Google Sheet. Everyone with the collaborate link edits the same trip, and changes appear for others within about 5 seconds.</p>
+ <label class="f">Google Sheets sync URL (Apps Script web app)<input id="c-url" value="${esc(S.syncUrl||'')}" placeholder="https://script.google.com/macros/s/…/exec"></label>
+ <div class="row"><button data-act="testsync" class="pill">Test connection</button><span id="c-test" class="mute"></span></div>
+ <label class="f" style="margin-top:10px"><input type="checkbox" id="c-on" ${t.sync?'checked':''}> Sync “${esc(t.name)}” to Google Sheets</label>
+ ${link?`<label class="f">Collaborate link — send to tripmates<textarea id="shareUrl" rows="3" readonly>${esc(link)}</textarea></label><div class="row"><button data-act="copy">Copy link</button><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Plan our trip with me: '+link)}"><button class="pill">WhatsApp</button></a></div>`:''}
+ <div class="row" style="margin-top:12px"><button data-act="savecollab">Save</button><button class="ghost" data-act="close">Close</button></div>
+ <p class="mute" style="font-size:12px">Anyone who has the link can view and edit this trip. File attachments stay on your device.</p>`)}
+async function joinTrip(j){const {u,id}=JSON.parse(new TextDecoder().decode(unb64u(j)));S.syncUrl||=u;
+ const r=await fetch(`${u}?id=${encodeURIComponent(id)}`).then(r=>r.json());if(!r.ok)throw new Error('Trip not found');
+ let t=S.trips.find(x=>x.id===id);if(!t){t={id};S.trips.push(t)}adopt(t,r.trip,r.rev);S.cur=id;S.tab='overview';save(false);flash(`You joined "${t.name}". Edits sync with your tripmates.`)}
+
 // ---------- actions ----------
 const addPlace=(t,target,p)=>{p={id:uid(),type:'place',time:'',note:'',...p};if(target==='saved')t.saved.push(p);else t.days[+target.replace('day','')].items.push(p)};
 const A={
- share:t=>shareModal(t),settings:t=>settingsModal(t),close:()=>M.hidden=true,
+ share:t=>shareModal(t),settings:t=>settingsModal(t),collab:t=>collabModal(t),
+ testsync:async()=>{const u=document.getElementById('c-url').value.trim(),o=document.getElementById('c-test');o.textContent='Testing…';
+  try{const r=await fetch(u).then(r=>r.json());o.textContent=r.service==='roamly'?'✓ Connected':'✗ Not a Roamly script'}catch(e){o.textContent='✗ Could not reach it. Check the URL and that access is “Anyone”.'}return'async'},
+ savecollab:t=>{const u=document.getElementById('c-url').value.trim();if(u&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){alert('That doesn’t look like an Apps Script /exec URL.');return'skip'}
+  S.syncUrl=u;const on=document.getElementById('c-on').checked&&!!u;const was=t.sync;t.sync=on;if(on&&!was){t.rev=0;t.shared=true}save();if(on)push();collabModal(t);return'async'},close:()=>M.hidden=true,
  copy:async(t,el)=>{const u=document.getElementById('shareUrl');try{await navigator.clipboard.writeText(u.value)}catch(_){u.select();document.execCommand('copy')}el.textContent='Copied!'},
  search:async(t,el)=>{const tg=el.dataset.target,q=document.querySelector(`[data-q="${tg}"]`).value.trim(),box=document.getElementById('res-'+tg);if(!q)return;box.innerHTML='<div class="mute">Searching…</div>';
   try{const near=t.center?` ${t.dest}`:'';let r=await nomi(q+near);if(!r.length&&near)r=await nomi(q);
@@ -277,7 +310,8 @@ document.getElementById('newTrip').onclick=()=>{modal(`<h3>Plan a new trip</h3><
  <div class="row" style="margin-top:10px"><button id="n-go">Start planning</button><button class="ghost" data-act="close">Cancel</button></div>`);
  document.getElementById('n-go').onclick=()=>{const d=document.getElementById('n-dest').value.trim();if(!d)return;const t=mkTrip('Trip to '+d,d,document.getElementById('n-start').value,Math.max(1,+document.getElementById('n-days').value||3));
   S.trips.push(t);S.cur=t.id;S.tab='overview';M.hidden=true;save();render();nomi(d).then(r=>{if(r[0]){t.center=[+r[0].lat,+r[0].lon];save();drawMap()}}).catch(()=>{})}};
-(async()=>{const m=location.hash.match(/^#trip=(.+)$/);if(m){try{const t=migrate(await decodeTrip(m[1]));t.id=uid();S.trips.push(t);S.cur=t.id;S.tab='overview';save();
+(async()=>{const jn=location.hash.match(/^#join=(.+)$/);if(jn){try{await joinTrip(jn[1])}catch(e){flash('Could not open the shared trip: '+e.message)}history.replaceState(null,'',location.pathname)}
+ const m=location.hash.match(/^#trip=(.+)$/);if(m){try{const t=migrate(await decodeTrip(m[1]));t.id=uid();S.trips.push(t);S.cur=t.id;S.tab='overview';save();
  flash(`"${t.name}" was shared with you. A copy has been added to your trips.`)}catch(e){console.error(e)}history.replaceState(null,'',location.pathname)}render()})();
 }
 </script>
