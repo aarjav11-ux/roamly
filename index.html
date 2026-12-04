@@ -104,7 +104,7 @@ function drawMap(){layer.clearLayers();const t=T(),pts=[];
   d.items.filter(i=>i.type==='place').forEach(p=>{n++;line.push([p.lat,p.lng]);pts.push([p.lat,p.lng]);
    L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:`<div class="num" style="background:${c}">${n}</div>`,iconSize:[24,24]})}).bindPopup(`<b>${esc(p.name)}</b><br>Day ${di+1}`).addTo(layer)});
   if(line.length>1)L.polyline(line,{color:c,dashArray:'6 6'}).addTo(layer);
-  Object.entries(d.meals||{}).forEach(([k,m])=>{pts.push([m.lat,m.lng]);L.marker([m.lat,m.lng],{icon:L.divIcon({className:'',html:`<div class="num" style="background:#fff;border:2px solid ${c}">🍴</div>`,iconSize:[24,24]})}).bindPopup(`<b>${esc(m.name)}</b><br>Day ${di+1} ${k}`).addTo(layer)})});
+  Object.entries(d.meals||{}).filter(([k,m])=>m.lat!=null).forEach(([k,m])=>{pts.push([m.lat,m.lng]);L.marker([m.lat,m.lng],{icon:L.divIcon({className:'',html:`<div class="num" style="background:#fff;border:2px solid ${c}">🍴</div>`,iconSize:[24,24]})}).bindPopup(`<b>${esc(m.name)}</b><br>Day ${di+1} ${k}`).addTo(layer)})});
  t.saved.forEach(p=>{pts.push([p.lat,p.lng]);L.circleMarker([p.lat,p.lng],{radius:7,color:'#888'}).bindPopup(esc(p.name)+' (place to visit)').addTo(layer)});
  if(pts.length)map.fitBounds(pts,{padding:[40,40],maxZoom:14});else if(t.center)map.setView(t.center,12)}
 
@@ -169,7 +169,8 @@ function itinerary(t){let h=`<div class="chips">${t.days.map((d,i)=>`<button cla
   <div class="card" style="padding:10px;margin-bottom:10px"><div class="row" style="align-items:stretch">${MEALS.map(([k,l,def])=>{const m=d.meals?.[k],tm=d.mealTimes?.[k]||def;
    return`<div class="grow" style="flex:1 1 140px;border:1px solid var(--line);border-radius:8px;padding:8px"><div class="row"><b style="display:inline">${l}</b><span class="grow"></span><small>${tm}</small></div>
    ${m?`<div style="margin-top:4px">${esc(m.name)}<small style="display:block">${esc(m.cuisine)}${m.hours?' · '+esc(m.hours):''}</small><button class="ghost" data-act="findmeal" data-i="${di}" data-k="${k}">Change</button><button class="ghost" data-act="clearmeal" data-i="${di}" data-k="${k}">✕</button></div>`
-     :`<button class="ghost" style="color:var(--acc);padding-left:0" data-act="findmeal" data-i="${di}" data-k="${k}">Find options nearby</button>`}</div>`}).join('')}</div><div id="meal-${di}"></div></div>`;
+     :`<button class="ghost" style="color:var(--acc);padding-left:0" data-act="findmeal" data-i="${di}" data-k="${k}">🔎 Find options nearby</button>
+      <input data-mealq="${di}|${k}" placeholder="or type a restaurant + Enter" style="width:100%;margin-top:4px;font-size:13px">`}</div>`}).join('')}</div><div id="meal-${di}"></div></div>`;
   if(!d.items.length)h+='<div class="mute" style="margin-bottom:8px">Nothing planned yet. Drag items here or add below.</div>';
   d.items.forEach(it=>{
    if(it.type==='place'){n++;if(prev){const km=dist(prev,it);h+=`<div class="leg">↓ ${km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km'} · ~${Math.max(1,Math.round(km/4.5*60))} min walk</div>`}prev=it;
@@ -316,11 +317,18 @@ const A={
    box.innerHTML=`<div style="margin-top:8px"><b>${MEALS.find(m=>m[0]===k)[1]} near ${esc(a.name)}</b></div>`+(r.map((x,j)=>`<div class="item" data-act="choosemeal" data-i="${di}" data-k="${k}" data-j="${j}" style="cursor:pointer;margin:6px 0 0"><div class="grow"><b>${esc(x.name)}</b><small>${esc(x.cuisine)} · ${x.km<1?Math.round(x.km*1000)+' m':x.km.toFixed(1)+' km'} (${walkMin(x.km)} min walk)${x.hours?' · '+esc(x.hours):''}</small></div><button class="ghost">Choose</button></div>`).join('')||'<div class="mute">No places to eat found within 1.2 km.</div>')+`<button class="ghost" data-act="closemeal" data-i="${di}">Close</button>`}
   catch(e){box.innerHTML='<div class="mute">Couldn’t load restaurants right now. Try again in a moment.</div>'}return'async'},
  choosemeal:(t,el)=>{const d=t.days[+el.dataset.i],x=document.getElementById('meal-'+el.dataset.i)._r[+el.dataset.j];d.meals??={};d.meals[el.dataset.k]={name:x.name,lat:x.lat,lng:x.lng,cuisine:x.cuisine,hours:x.hours}},
+ typemeal:async(t,el)=>{const[di,k]=el.dataset.mealq.split('|'),name=el.value.trim(),d=t.days[+di],box=document.getElementById('meal-'+di);if(!name)return'skip';
+  const pl=d.items.filter(i=>i.type==='place'),a=pl[Math.floor((pl.length-1)/2)];const c=a?[a.lat,a.lng]:t.center;
+  box.innerHTML=`<div class="mute" style="margin-top:8px">Looking up “${esc(name)}”…</div>`;let r=[];try{r=await nomi(name,c)}catch(e){}
+  const fmtR=x=>{const parts=x.display_name.split(','),nm=x.name||parts[0];return{name:nm,lat:+x.lat,lng:+x.lon,cuisine:(x.extratags?.cuisine||x.type||'').replace(/_/g,' ').replace(/;/g,', '),hours:x.extratags?.opening_hours||'',where:parts.filter(p=>p.trim()!==nm).slice(0,3).join(',').trim(),km:c?dist({lat:c[0],lng:c[1]},{lat:+x.lat,lng:+x.lon}):null}};
+  const res=r.map(fmtR).sort((p,q)=>(p.km??0)-(q.km??0)).slice(0,5);box._r=[...res,{name,cuisine:'added by you',hours:''}];
+  box.innerHTML=`<div style="margin-top:8px"><b>Which “${esc(name)}”?</b></div>`+res.map((x,j)=>`<div class="item" data-act="choosemeal" data-i="${di}" data-k="${k}" data-j="${j}" style="cursor:pointer;margin:6px 0 0"><div class="grow"><b>${esc(x.name)}</b><small>${esc(x.where)}${x.km!=null?` · ${x.km<1?Math.round(x.km*1000)+' m':x.km.toFixed(1)+' km'} from your plan`:''}</small></div><button class="ghost">Choose</button></div>`).join('')
+   +`<div class="item" data-act="choosemeal" data-i="${di}" data-k="${k}" data-j="${res.length}" style="cursor:pointer;margin:6px 0 0"><div class="grow"><b>Use “${esc(name)}” as typed</b><small>${res.length?'None of these? ':'Not found on the map. '}Save the name without a map pin.</small></div><button class="ghost">Use</button></div><button class="ghost" data-act="closemeal" data-i="${di}">Cancel</button>`;return'async'},
  clearmeal:(t,el)=>{delete t.days[+el.dataset.i].meals?.[el.dataset.k]},
  closemeal:(t,el)=>{document.getElementById('meal-'+el.dataset.i).innerHTML='';return'skip'},
  schedule:(t,el)=>{const d=t.days[+el.dataset.i],pl=d.items.filter(i=>i.type==='place');if(!pl.length){flash('Add places to this day first.');return'skip'}
-  const mt={breakfast:'08:30'};let cur=9*60+30,lunch=null,prev=d.meals?.breakfast||null;
-  pl.forEach(p=>{if(prev)cur+=Math.min(45,walkMin(dist(prev,p)));if(lunch===null&&cur>=12*60+30){lunch=cur;cur+=75;if(d.meals?.lunch)prev=d.meals.lunch}
+  const mt={breakfast:'08:30'};const pin=m=>m&&m.lat!=null?m:null;let cur=9*60+30,lunch=null,prev=pin(d.meals?.breakfast);
+  pl.forEach(p=>{if(prev)cur+=Math.min(45,walkMin(dist(prev,p)));if(lunch===null&&cur>=12*60+30){lunch=cur;cur+=75;prev=pin(d.meals?.lunch)||prev}
    if(prev)cur=Math.ceil(cur/15)*15;p.time=hm(cur);cur+=profile(p).min;prev=p});
   if(lunch===null){lunch=Math.max(cur,12*60+30);cur=lunch+75}
   mt.lunch=hm(Math.ceil(lunch/15)*15);mt.dinner=hm(Math.max(19*60+30,Math.ceil((cur+30)/15)*15));d.mealTimes=mt;
@@ -347,6 +355,7 @@ let typeT;document.addEventListener('input',e=>{const el=e.target,t=T();
  if(el.dataset.q){clearTimeout(typeT);const v=el.value.trim();if(v.length<3){document.getElementById('res-'+el.dataset.q).innerHTML='';return}
   typeT=setTimeout(()=>act(document.querySelector(`[data-act="search"][data-target="${el.dataset.q}"]`)),500);return}if(el.dataset.journal!==undefined){t.journal[el.dataset.journal]=el.value;save()}if(el.dataset.tf==='notes'){t.notes=el.value;save()}});
 document.addEventListener('keydown',e=>{const el=e.target;if(e.key!=='Enter')return;
+ if(el.dataset.mealq){e.preventDefault();A.typemeal(T(),el);return}
  if(el.dataset.q){e.preventDefault();act(document.querySelector(`[data-act="search"][data-target="${el.dataset.q}"]`))}
  if(el.dataset.additem&&el.value.trim()){get(el.dataset.additem).items.push({id:uid(),t:el.value.trim(),done:false});save();render();document.querySelector(`[data-additem="${el.dataset.additem}"]`)?.focus()}});
 let drag;side.addEventListener('dragstart',e=>{const el=e.target.closest('[data-pid]');if(el){drag=el.dataset.pid;el.classList.add('drag')}});
