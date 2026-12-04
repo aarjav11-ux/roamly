@@ -90,7 +90,9 @@ function drawMap(){layer.clearLayers();const t=T(),pts=[];
  if(pts.length)map.fitBounds(pts,{padding:[40,40],maxZoom:14});else if(t.center)map.setView(t.center,12)}
 
 // ---------- remote data ----------
-const nomi=q=>fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&q='+encodeURIComponent(q)).then(r=>r.json());
+// Search worldwide; when the trip has a location, rank nearby matches first (viewbox bias, not a filter).
+let searchSeq=0;
+const nomi=(q,c)=>fetch('https://nominatim.openstreetmap.org/search?format=json&limit=8&addressdetails=0&accept-language=en&q='+encodeURIComponent(q)+(c?`&viewbox=${c[1]-0.5},${c[0]+0.5},${c[1]+0.5},${c[0]-0.5}&bounded=0`:'')).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 async function nearby(t){if(!t.center){const r=await nomi(t.dest);if(!r[0])return[];t.center=[+r[0].lat,+r[0].lon];save()}
  const u=`https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord=${t.center[0]}|${t.center[1]}&ggsradius=10000&ggslimit=30&prop=coordinates|pageimages|description&piprop=thumbnail&pithumbsize=160&format=json&origin=*`;
  const j=await fetch(u).then(r=>r.json());return Object.values(j.query?.pages||{}).filter(p=>p.coordinates).map(p=>({name:p.title,desc:p.description||'',img:p.thumbnail?.source,lat:p.coordinates[0].lat,lng:p.coordinates[0].lon}))}
@@ -250,9 +252,10 @@ const A={
   S.syncUrl=u;const on=document.getElementById('c-on').checked&&!!u;const was=t.sync;t.sync=on;if(on&&!was){t.rev=0;t.shared=true}save();if(on)push();collabModal(t);return'async'},close:()=>M.hidden=true,
  copy:async(t,el)=>{const u=document.getElementById('shareUrl');try{await navigator.clipboard.writeText(u.value)}catch(_){u.select();document.execCommand('copy')}el.textContent='Copied!'},
  search:async(t,el)=>{const tg=el.dataset.target,q=document.querySelector(`[data-q="${tg}"]`).value.trim(),box=document.getElementById('res-'+tg);if(!q)return;box.innerHTML='<div class="mute">Searching…</div>';
-  try{const near=t.center?` ${t.dest}`:'';let r=await nomi(q+near);if(!r.length&&near)r=await nomi(q);
-   box.innerHTML=r.map((x,i)=>`<div class="row"><div class="grow"><b>${esc(x.display_name.split(',')[0])}</b> <small>${esc(x.display_name.split(',').slice(1,3).join(','))}</small></div><button class="ghost" data-act="pick" data-target="${tg}" data-i="${i}">+ Add</button></div>`).join('')||'<div class="mute">No results</div>';box._r=r}
-  catch(e){box.innerHTML='<div class="mute">Search failed — check connection.</div>'}},
+  const my=++searchSeq;
+  try{let r=await nomi(q,t.center);if(my!==searchSeq)return'async';
+   box.innerHTML=r.map((x,i)=>{const parts=x.display_name.split(','),name=x.name||parts[0];return`<div class="row" data-act="pick" data-target="${tg}" data-i="${i}" style="cursor:pointer"><span>📍</span><div class="grow"><b>${esc(name)}</b><small>${esc(parts.filter(p=>p.trim()!==name).slice(0,3).join(',').trim())}</small></div><button class="ghost">+ Add</button></div>`}).join('')||`<div class="mute">No places found for “${esc(q)}”. Try a different spelling or add the city name.</div>`;box._r=r}
+  catch(e){box.innerHTML='<div class="mute">Search failed — check your internet connection.</div>'}return'async'},
  pick:(t,el)=>{const tg=el.dataset.target,x=document.getElementById('res-'+tg)._r[el.dataset.i];addPlace(t,tg,{name:x.display_name.split(',')[0],lat:+x.lat,lng:+x.lon})},
  del:(t,el)=>{const r=locate(t,el.dataset.id);if(r)r[0].splice(r[1],1)},
  react:(t,el)=>{const it=get(el.dataset.id);it.react??={};it.react[el.dataset.e]=!it.react[el.dataset.e]},
@@ -297,7 +300,9 @@ document.addEventListener('change',e=>{const el=e.target,t=T();
  if(el.tagName==='SELECT'&&el.dataset.act)return act(el);
  if(el.dataset.f){const o=get(el.dataset.id);if(!o)return;o[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;save();if(el.type==='checkbox'||el.dataset.f==='sub')render();return}
  if(el.dataset.tf){t[el.dataset.tf]=el.value;save();render()}});
-document.addEventListener('input',e=>{const el=e.target,t=T();if(el.dataset.journal!==undefined){t.journal[el.dataset.journal]=el.value;save()}if(el.dataset.tf==='notes'){t.notes=el.value;save()}});
+let typeT;document.addEventListener('input',e=>{const el=e.target,t=T();
+ if(el.dataset.q){clearTimeout(typeT);const v=el.value.trim();if(v.length<3){document.getElementById('res-'+el.dataset.q).innerHTML='';return}
+  typeT=setTimeout(()=>act(document.querySelector(`[data-act="search"][data-target="${el.dataset.q}"]`)),500);return}if(el.dataset.journal!==undefined){t.journal[el.dataset.journal]=el.value;save()}if(el.dataset.tf==='notes'){t.notes=el.value;save()}});
 document.addEventListener('keydown',e=>{const el=e.target;if(e.key!=='Enter')return;
  if(el.dataset.q){e.preventDefault();act(document.querySelector(`[data-act="search"][data-target="${el.dataset.q}"]`))}
  if(el.dataset.additem&&el.value.trim()){get(el.dataset.additem).items.push({id:uid(),t:el.value.trim(),done:false});save();render();document.querySelector(`[data-additem="${el.dataset.additem}"]`)?.focus()}});
