@@ -25,12 +25,17 @@ main{display:grid;grid-template-columns:minmax(340px,520px) 1fr;height:calc(100v
 .row{display:flex;gap:6px;flex-wrap:wrap}.row>*{flex:1}
 .results{max-height:180px;overflow:auto}.results div{padding:6px;border-radius:6px;cursor:pointer}.results div:hover{background:var(--acc2)}
 .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
-.mute{color:var(--mute)}.drag{opacity:.4}
+.mute{color:var(--mute)}#modal{position:fixed;inset:0;background:#0008;z-index:2000;padding:16px}.leg{font-size:12px;color:var(--mute);margin:-2px 0 6px 34px}.drag{opacity:.4}
 @media (max-width:800px){main{grid-template-columns:1fr;height:auto}#map{height:50vh;order:-1}}
 </style>
 </head>
 <body>
-<header><h1>✈ Roamly</h1><select id="tripSel"></select><button id="newTrip">+ New trip</button><button class="ghost" id="delTrip">Delete trip</button></header>
+<header><h1>✈ Roamly</h1><select id="tripSel"></select><button id="newTrip">+ New trip</button><button id="shareBtn">Share</button><button class="ghost" id="delTrip">Delete trip</button></header>
+<div id="modal" hidden><div class="card" style="max-width:520px;margin:10vh auto"><b style="font-size:16px">Share this trip</b>
+<p class="mute">Send this link to friends. When they open it, they get their own copy of the trip. Changes made after that won't sync between you.</p>
+<textarea id="shareUrl" rows="4" style="width:100%" readonly></textarea>
+<div class="row" style="margin-top:8px"><button id="copyBtn">Copy link</button><button class="ghost" id="closeModal">Close</button></div></div></div>
+<div id="banner" hidden style="background:var(--acc2);color:var(--acc);padding:8px 16px"></div>
 <main><div id="side"></div><div id="map"></div></main>
 <script>
 const K='roamly-v1',COLORS=['#e8590c','#1c7ed6','#2f9e44','#ae3ec9','#f08c00','#0ca678','#d6336c'];
@@ -69,7 +74,8 @@ function render(){const t=T(),side=document.getElementById('side');
  <div class="tabs">${tabs}</div>`;
  if(S.tab==='plan'){t.days.forEach((d,di)=>{h+=`<div class="card day" data-day="${di}"><h3><span style="color:${COLORS[di%COLORS.length]}">Day ${di+1}</span><span class="mute">${dayLabel(t,di)} <button class="ghost" data-delday="${di}">✕</button></span></h3>`;
   if(!d.places.length)h+=`<div class="mute">Drag places here or add from search.</div>`;
-  d.places.forEach((p,i)=>{h+=`<div class="place" draggable="true" data-pid="${p.id}" data-from="${di}"><div class="num" style="background:${COLORS[di%COLORS.length]}">${i+1}</div><div class="meta"><b>${esc(p.name)}</b>
+  d.places.forEach((p,i)=>{if(i){const km=dist(d.places[i-1],p);h+=`<div class="leg">↓ ${km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km'} · ~${Math.max(1,Math.round(km/4.5*60))} min walk</div>`}
+   h+=`<div class="place" draggable="true" data-pid="${p.id}" data-from="${di}"><div class="num" style="background:${COLORS[di%COLORS.length]}">${i+1}</div><div class="meta"><b>${esc(p.name)}</b>
    <div class="row" style="margin-top:4px"><input type="time" value="${p.time||''}" data-f="time" data-p="${p.id}" style="flex:0 0 110px"><input placeholder="Add note" value="${esc(p.note||'')}" data-f="note" data-p="${p.id}"></div></div><button class="ghost" data-rm="${p.id}">✕</button></div>`});
   h+='</div>'});h+=`<button id="addDay">+ Add day</button>`}
  if(S.tab==='saved'){h+='<div class="card">';if(!t.saved.length)h+='<div class="mute">Save places from search to decide later.</div>';
@@ -113,7 +119,19 @@ document.getElementById('newTrip').onclick=()=>{const n=prompt('Where are you go
  const t=mkTrip('Trip to '+n,new Date().toISOString().slice(0,10),d);S.trips.push(t);S.cur=t.id;S.tab='plan';save();render();
  search(n).then(r=>r[0]&&map.setView([+r[0].lat,+r[0].lon],12)).catch(()=>{})};
 document.getElementById('delTrip').onclick=()=>{if(S.trips.length<2)return alert('Keep at least one trip.');if(confirm('Delete this trip?')){S.trips=S.trips.filter(t=>t.id!==S.cur);S.cur=S.trips[0].id;save();render()}};
-render();
+function dist(a,b){const r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 12742*Math.asin(Math.sqrt(h))}
+// Share: trip JSON -> gzip -> base64url in the URL hash
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function encodeTrip(t){const {id,...rest}=t;const s=new Blob([JSON.stringify(rest)]).stream().pipeThrough(new CompressionStream('gzip'));return b64u(await new Response(s).arrayBuffer())}
+async function decodeTrip(s){const st=new Blob([unb64u(s)]).stream().pipeThrough(new DecompressionStream('gzip'));return JSON.parse(await new Response(st).text())}
+document.getElementById('shareBtn').onclick=async()=>{const url=location.origin+location.pathname+'#trip='+await encodeTrip(T());
+ document.getElementById('shareUrl').value=url;document.getElementById('modal').hidden=false};
+document.getElementById('closeModal').onclick=()=>document.getElementById('modal').hidden=true;
+document.getElementById('copyBtn').onclick=async e=>{const u=document.getElementById('shareUrl');try{await navigator.clipboard.writeText(u.value)}catch(_){u.select();document.execCommand('copy')}e.target.textContent='Copied!'};
+(async()=>{const m=location.hash.match(/^#trip=(.+)$/);if(m){try{const t=await decodeTrip(m[1]);t.id=uid();t.name=t.name||'Shared trip';S.trips.push(t);S.cur=t.id;S.tab='plan';save();
+ const b=document.getElementById('banner');b.textContent=`"${t.name}" was shared with you. A copy has been added to your trips.`;b.hidden=false}catch(e){console.error(e)}
+ history.replaceState(null,'',location.pathname)}render()})();
 </script>
 </body>
 </html>
