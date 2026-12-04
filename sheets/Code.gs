@@ -68,5 +68,7 @@ function writeReadable_(t) {
   const rows = [];
   t.days.forEach((d, i) => (d.items || []).forEach(it => rows.push([t.id, t.name, 'Day ' + (i + 1), it.type,
     it.name || it.title || it.text || '', it.time || '', it.note || (it.items || []).map(c => (c.done ? '☑ ' : '☐ ') + c.t).join('\n'), it.lat || '', it.lng || ''])));
+  t.days.forEach((d, i) => Object.entries(d.meals || {}).forEach(([k, m]) => rows.push([t.id, t.name, 'Day ' + (i + 1), k,
+    m.name, (d.mealTimes || {})[k] || '', m.cuisine + (m.hours ? ' · ' + m.hours : ''), m.lat, m.lng])));
   replaceRows_(sheet_('Itinerary', ['trip id', 'trip', 'day', 'type', 'name / text', 'time', 'notes / checklist', 'lat', 'lng']), t.id, rows);
 }
