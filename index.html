@@ -101,7 +101,7 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'�
 const layer=L.layerGroup().addTo(map);
 function drawMap(){layer.clearLayers();const t=T(),pts=[];
  t.days.forEach((d,di)=>{const c=COLORS[di%COLORS.length],line=[];let n=0;
-  d.items.filter(i=>i.type==='place').forEach(p=>{n++;line.push([p.lat,p.lng]);pts.push([p.lat,p.lng]);
+  d.items.filter(i=>i.type==='place'&&i.lat!=null).forEach(p=>{n++;line.push([p.lat,p.lng]);pts.push([p.lat,p.lng]);
    L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:`<div class="num" style="background:${c}">${n}</div>`,iconSize:[24,24]})}).bindPopup(`<b>${esc(p.name)}</b><br>Day ${di+1}`).addTo(layer)});
   if(line.length>1)L.polyline(line,{color:c,dashArray:'6 6'}).addTo(layer);
   Object.entries(d.meals||{}).filter(([k,m])=>m.lat!=null).forEach(([k,m])=>{pts.push([m.lat,m.lng]);L.marker([m.lat,m.lng],{icon:L.divIcon({className:'',html:`<div class="num" style="background:#fff;border:2px solid ${c}">🍴</div>`,iconSize:[24,24]})}).bindPopup(`<b>${esc(m.name)}</b><br>Day ${di+1} ${k}`).addTo(layer)})});
@@ -151,8 +151,13 @@ function overview(t){const st=steps(t),done=st.filter(s=>s[2]).length,lvl=done<4
  if(!t.hideSteps)h+=`<div class="card"><div class="row"><span>Roamly level: <b style="display:inline;color:var(--acc)">${lvl}</b></span><span class="grow"></span><span class="mute">${done} of 12</span></div><div class="bar" style="margin:8px 0 10px"><i style="width:${done/12*100}%"></i></div>
  <div class="steps">${st.filter((s,i)=>!t.skipped.includes(i)).map(s=>{const i=st.indexOf(s);return`<div class="step ${s[2]?'done':''}"><b>${s[2]?'✓ ':''}${s[0]}</b><div class="mute">${s[1]}</div><div class="row" style="margin-top:6px"><button class="ghost" data-act="skip" data-i="${i}">Skip</button><span class="grow"></span>${s[2]?'':`<button class="ghost" style="color:var(--acc)" data-act="go" data-to="${s[3]}">Start</button>`}</div></div>`}).join('')}</div>
  <button class="ghost" data-act="hidesteps">Hide steps</button></div>`;
+ if(t.groups?.length){const days=t.days.map((_,i)=>fmt(dayDate(t,i),{day:'numeric'}));const CC={};const pal=['#f4a261','#e76f51','#2a9d8f','#457b9d','#8e44ad','#e9c46a'];
+ h+=`<h2>👥 The crew</h2><div class="card">${t.groups.map(g=>`<div style="margin-bottom:8px"><b>${esc(g.name)}</b> <span>${esc(g.members)}</span><small style="display:block">${esc(g.plan||'')}</small></div>`).join('')}
+ ${t.groups.some(g=>g.where)?`<div class="scroll" style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12px;margin-top:6px"><tr><td></td>${days.map(d=>`<td style="padding:2px 4px;text-align:center">${d}</td>`).join('')}</tr>
+ ${t.groups.map(g=>`<tr><td style="padding:2px 6px;white-space:nowrap">${esc(g.short||g.name)}</td>${(g.where||[]).map(w=>{const col=w?(CC[w]??=pal[Object.keys(CC).length%pal.length]):'transparent';return`<td title="${esc(w)}" style="background:${col};min-width:22px;height:18px;border:1px solid var(--card)"></td>`}).join('')}</tr>`).join('')}</table>
+ <div class="row" style="font-size:12px;margin-top:4px;gap:10px">${Object.entries(CC).map(([w,c])=>`<span><span style="display:inline-block;width:10px;height:10px;background:${c}"></span> ${esc(w)}</span>`).join('')}</div></div>`:''}</div>`}
  h+=`<h2>Reservations and attachments</h2><div class="card"><div class="resv">${Object.entries(RES).map(([k,i])=>`<button data-act="addres" data-type="${k}"><span>${i}</span>${k}</button>`).join('')}</div>
- ${t.res.map(r=>`<div class="item"><span style="font-size:20px">${RES[r.type]||'⋯'}</span><div class="grow"><b>${esc(r.title||r.type)}</b><small>${esc(r.when?new Date(r.when).toLocaleString():'')}${r.conf?' · Conf #'+esc(r.conf):''}${r.cost?' · '+money(t,r.cost):''}</small>${r.notes?`<div>${esc(r.notes)}</div>`:''}${r.file?`<a href="${r.file}" download="${esc(r.fileName)}">📎 ${esc(r.fileName)}</a>`:''}</div><button class="ghost" data-act="del" data-id="${r.id}">✕</button></div>`).join('')}</div>
+ ${t.res.map(r=>`<div class="item"><span style="font-size:20px">${RES[r.type]||'⋯'}</span><div class="grow"><b>${esc(r.title||r.type)}</b><small>${esc(r.when?new Date(r.when).toLocaleString():'')}${r.conf?' · Conf #'+esc(r.conf):''}${r.who?' · 👥 '+esc(r.who):''}${r.cost?' · '+money(t,r.cost):''}</small>${r.notes?`<div>${esc(r.notes)}</div>`:''}${(r.flights||[]).length?`<div class="links row" style="gap:10px">${r.flights.map(f=>`<a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(f+' flight status')}">✈ ${esc(f)} live ↗</a>`).join('')}</div>`:''}${r.file?`<a href="${r.file}" download="${esc(r.fileName)}">📎 ${esc(r.fileName)}</a>`:''}</div><button class="ghost" data-act="del" data-id="${r.id}">✕</button></div>`).join('')}</div>
  <h2>Notes</h2><div class="card"><textarea data-tf="notes" rows="4" placeholder="Write or paste general notes here, e.g. how to get around, local tips, reminders">${esc(t.notes)}</textarea></div>
  <h2>Places to visit</h2><div class="card">${searchBox('saved','Add a place, e.g. Ben Thanh Market')}
  ${t.saved.map(p=>`<div class="item"><div class="grow"><b>${esc(p.name)}</b><input data-f="note" data-id="${p.id}" value="${esc(p.note||'')}" placeholder="Add note" style="width:100%;margin-top:4px"></div><select data-act="assign" data-id="${p.id}"><option value="">Add to day…</option>${t.days.map((_,i)=>`<option value="${i}">Day ${i+1}</option>`).join('')}</select><button class="ghost" data-act="del" data-id="${p.id}">✕</button></div>`).join('')||'<div class="mute" style="margin-top:8px">No places saved yet.</div>'}</div>`;
@@ -162,7 +167,18 @@ function overview(t){const st=steps(t),done=st.filter(s=>s[2]).length,lvl=done<4
 function checklist(c){return`<div class="cl" style="margin-top:6px">${c.items.map(x=>`<label><input type="checkbox" data-f="done" data-id="${x.id}" ${x.done?'checked':''}><span class="grow ${x.done?'done':''}">${esc(x.t)}</span><button class="ghost" data-act="del" data-id="${x.id}">✕</button></label>`).join('')}
  <div class="row"><input class="grow" data-additem="${c.id}" placeholder="Add an item and press Enter"></div></div>`}
 
-function itinerary(t){let h=`<div class="chips">${t.days.map((d,i)=>`<button class="pill" data-act="jump" data-i="${i}">${fmt(dayDate(t,i),{weekday:'short',month:'numeric',day:'numeric'})}</button>`).join('')}</div>`;
+const KINDS={food:['Food & meals','#e8590c','🍽️'],stay:['Hotel / rest','#8e44ad','🛏️'],sight:['Sights & shops','#2f9e44','📍'],flight:['Flight','#1c7ed6','✈️'],move:['Transfer','#868e96','🚐']};
+const enc=encodeURIComponent;
+function placeLinks(p){if(p.kind==='flight')return p.flight?`<div class="links row" style="margin:4px 0"><a target="_blank" rel="noopener" href="https://www.google.com/search?q=${enc(p.flight+' flight status')}">✈ Live status ${esc(p.flight)} ↗</a></div>`:'';
+ const q=p.lat!=null?`${p.name} @${p.lat},${p.lng}`:p.name,mq=p.mapq||p.name;
+ return`<div class="links row" style="margin:4px 0;gap:10px"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${enc(mq)}">🗺 Maps ↗</a>
+ ${p.lat!=null?`<a href="grab://open?screenType=BOOKING&dropOffLatitude=${p.lat}&dropOffLongitude=${p.lng}&dropOffName=${enc(p.name)}">🚕 Grab → here</a>`:''}
+ <a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${enc(p.name+' '+(p.city||''))}">▶ Video ↗</a></div>`}
+function guide(g){if(!g)return'';const li=a=>a.length?`<ul style="margin:4px 0 8px;padding-left:18px">${a.map(x=>{const i=x.indexOf(':');return`<li>${i>0&&i<70?`<b style="display:inline">${esc(x.slice(0,i))}:</b>${esc(x.slice(i+1))}`:esc(x)}</li>`}).join('')}</ul>`:'';
+ return`<details style="margin:4px 0"><summary style="cursor:pointer;color:var(--acc);font-weight:600">📖 Guide${g.type?' · '+esc(g.type):''}</summary>${g.sched?`<p class="mute" style="margin:4px 0">${esc(g.sched)}</p>`:''}
+ ${g.pop?.length?`<b>⭐ Must-try & popular</b>${li(g.pop)}`:''}${g.tips?.length?`<b>⚠️ Tips & cautions</b>${li(g.tips)}`:''}</details>`}
+function itinerary(t){const used=new Set(t.days.flatMap(d=>d.items.map(i=>i.kind)).filter(Boolean));
+ let h=(used.size?`<div class="row" style="font-size:12px;gap:12px;margin-bottom:8px">${Object.entries(KINDS).filter(([k])=>used.has(k)).map(([k,v])=>`<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${v[1]}"></span> ${v[0]}</span>`).join('')}</div>`:'')+`<div class="chips">${t.days.map((d,i)=>`<button class="pill" data-act="jump" data-i="${i}">${fmt(dayDate(t,i),{weekday:'short',month:'numeric',day:'numeric'})}</button>`).join('')}</div>`;
  t.days.forEach((d,di)=>{const c=COLORS[di%COLORS.length];let n=0,prev=null;
   h+=`<div class="day" id="day-${di}" data-day="${di}" style="margin-top:18px"><div class="dayhead"><h3 style="color:${c}">${fmt(dayDate(t,di),{weekday:'short',month:'numeric',day:'numeric'})}</h3><input class="grow" data-f="sub" data-id="${d.id}" value="${esc(d.sub)}" placeholder="Add subheading" style="border:0;background:none"><button class="ghost" data-act="delday" data-i="${di}">✕</button></div>
   <div class="links row" style="margin:4px 0 10px"><a href="#" data-act="autofill" data-i="${di}">✨ Auto-fill day</a> · <a href="#" data-act="optimize" data-i="${di}">↯ Optimize route</a> · <a href="#" data-act="schedule" data-i="${di}">⏱ Schedule day</a></div>
@@ -173,10 +189,13 @@ function itinerary(t){let h=`<div class="chips">${t.days.map((d,i)=>`<button cla
       <input data-mealq="${di}|${k}" placeholder="or type a restaurant + Enter" style="width:100%;margin-top:4px;font-size:13px">`}</div>`}).join('')}</div><div id="meal-${di}"></div></div>`;
   if(!d.items.length)h+='<div class="mute" style="margin-bottom:8px">Nothing planned yet. Drag items here or add below.</div>';
   d.items.forEach(it=>{
-   if(it.type==='place'){n++;if(prev){const km=dist(prev,it);h+=`<div class="leg">↓ ${km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km'} · ~${Math.max(1,Math.round(km/4.5*60))} min walk</div>`}prev=it;
-    const pf=profile(it);
-    h+=`<div class="item" draggable="true" data-pid="${it.id}"><div class="num" style="background:${c}">${n}</div><div class="grow"><b>${esc(it.name)}</b>
-    <small style="display:block">🕘 Best: ${pf.best} · ~${pf.min>=60?(pf.min/60)+' h':pf.min+' min'} visit${it.hours?` · Open ${esc(it.hours)}`:''}</small>
+   if(it.type==='place'){const pin=it.lat!=null;if(pin){n++;if(prev){const km=dist(prev,it);h+=`<div class="leg">↓ ${km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km'} · ~${walkMin(km)} min walk${km>3?' (or Grab)':''}</div>`}prev=it}
+    const pf=profile(it),K=KINDS[it.kind];
+    h+=`<div class="item" draggable="true" data-pid="${it.id}" style="${K?`border-left:4px solid ${K[1]}`:''}">${pin?`<div class="num" style="background:${c}">${n}</div>`:`<span style="font-size:18px">${K?K[2]:'•'}</span>`}<div class="grow"><b>${esc(it.name)}</b>
+    ${K||it.who?`<small style="display:block">${K?`<span style="color:${K[1]};font-weight:600">${K[0]}</span>`:''}${it.who?` · 👥 ${esc(it.who)}`:''}</small>`:''}
+    ${it.desc?`<div style="margin:3px 0">${esc(it.desc)}</div>`:''}
+    ${it.kind==='flight'||it.kind==='stay'?'':`<small style="display:block">🕘 Best: ${pf.best} · ~${pf.min>=60?(pf.min/60)+' h':pf.min+' min'} visit${it.hours?` · Open ${esc(it.hours)}`:''}</small>`}
+    ${placeLinks(it)}${guide(it.guide)}
     <div class="row" style="margin:4px 0"><input type="time" value="${it.time||''}" data-f="time" data-id="${it.id}" style="width:110px"><input class="grow" placeholder="Add note" value="${esc(it.note||'')}" data-f="note" data-id="${it.id}"></div>${reacts(it)}</div><button class="ghost" data-act="del" data-id="${it.id}">✕</button></div>`}
    if(it.type==='note')h+=`<div class="item" draggable="true" data-pid="${it.id}"><span>🗒️</span><div class="grow"><textarea rows="2" data-f="text" data-id="${it.id}" placeholder="Add your notes here">${esc(it.text)}</textarea>${reacts(it)}</div><button class="ghost" data-act="del" data-id="${it.id}">✕</button></div>`;
    if(it.type==='check')h+=`<div class="item" draggable="true" data-pid="${it.id}"><span>☑️</span><div class="grow"><input data-f="title" data-id="${it.id}" value="${esc(it.title)}" placeholder="Add a title" style="width:100%;font-weight:600">${checklist(it)}
@@ -300,7 +319,7 @@ const A={
  premade:(t,el)=>{if(!el.value)return'skip';const c=get(el.dataset.id);c.title||=el.value;PREMADE[el.value].forEach(x=>c.items.push({id:uid(),t:x,done:false}))},
  addday:t=>t.days.push({id:uid(),sub:'',items:[]}),
  delday:(t,el)=>{if(t.days.length>1&&confirm('Remove this day and everything in it?'))t.days.splice(+el.dataset.i,1);else return'skip'},
- optimize:(t,el)=>{const d=t.days[el.dataset.i],pl=d.items.filter(i=>i.type==='place');if(pl.length<3){flash('Add at least 3 places to optimize.');return'skip'}
+ optimize:(t,el)=>{const d=t.days[el.dataset.i],pl=d.items.filter(i=>i.type==='place'&&i.lat!=null);if(pl.length<3){flash('Add at least 3 places to optimize.');return'skip'}
   const out=[pl.shift()];while(pl.length){const last=out[out.length-1];let bi=0;pl.forEach((p,i)=>{if(dist(last,p)<dist(last,pl[bi]))bi=i});out.push(pl.splice(bi,1)[0])}
   let k=0;d.items=d.items.map(i=>i.type==='place'?out[k++]:i);t.optimized=true;flash('Route optimized for the shortest walk.')},
  autofill:async(t,el)=>{const d=t.days[el.dataset.i],used=new Set(t.days.flatMap(x=>x.items.map(i=>i.name)));let added=0;
@@ -308,7 +327,7 @@ const A={
   if(added<3){flash('Finding popular places…');const near=(await nearby(t).catch(()=>[])).filter(p=>!used.has(p.name));near.slice(0,3-added).forEach(p=>{addPlace(t,'day'+el.dataset.i,{name:p.name,lat:p.lat,lng:p.lng});added++})}
   flash(added?`Added ${added} place${added>1?'s':''}.`:'No suggestions found.');save();render();return'async'},
  addnear:(t,el)=>{if(el.value==='')return'skip';const p=cache.list[el.dataset.i];addPlace(t,el.value==='s'?'saved':'day'+el.value,{name:p.name,lat:p.lat,lng:p.lng});flash('Added '+p.name)},
- findmeal:async(t,el)=>{const di=+el.dataset.i,k=el.dataset.k,d=t.days[di],pl=d.items.filter(i=>i.type==='place'),box=document.getElementById('meal-'+di);
+ findmeal:async(t,el)=>{const di=+el.dataset.i,k=el.dataset.k,d=t.days[di],pl=d.items.filter(i=>i.type==='place'&&i.lat!=null),box=document.getElementById('meal-'+di);
   let a=k==='breakfast'?pl[0]:k==='lunch'?pl[Math.floor((pl.length-1)/2)]:pl[pl.length-1];
   if(!a){if(!t.center){const r=await nomi(t.dest).catch(()=>[]);if(r[0]){t.center=[+r[0].lat,+r[0].lon];save()}}if(t.center)a={lat:t.center[0],lng:t.center[1],name:t.dest}}
   if(!a){box.innerHTML='<div class="mute">Add a place to this day first.</div>';return'async'}
@@ -318,7 +337,7 @@ const A={
   catch(e){box.innerHTML='<div class="mute">Couldn’t load restaurants right now. Try again in a moment.</div>'}return'async'},
  choosemeal:(t,el)=>{const d=t.days[+el.dataset.i],x=document.getElementById('meal-'+el.dataset.i)._r[+el.dataset.j];d.meals??={};d.meals[el.dataset.k]={name:x.name,lat:x.lat,lng:x.lng,cuisine:x.cuisine,hours:x.hours}},
  typemeal:async(t,el)=>{const[di,k]=el.dataset.mealq.split('|'),name=el.value.trim(),d=t.days[+di],box=document.getElementById('meal-'+di);if(!name)return'skip';
-  const pl=d.items.filter(i=>i.type==='place'),a=pl[Math.floor((pl.length-1)/2)];const c=a?[a.lat,a.lng]:t.center;
+  const pl=d.items.filter(i=>i.type==='place'&&i.lat!=null),a=pl[Math.floor((pl.length-1)/2)];const c=a?[a.lat,a.lng]:t.center;
   box.innerHTML=`<div class="mute" style="margin-top:8px">Looking up “${esc(name)}”…</div>`;let r=[];try{r=await nomi(name,c)}catch(e){}
   const fmtR=x=>{const parts=x.display_name.split(','),nm=x.name||parts[0];return{name:nm,lat:+x.lat,lng:+x.lon,cuisine:(x.extratags?.cuisine||x.type||'').replace(/_/g,' ').replace(/;/g,', '),hours:x.extratags?.opening_hours||'',where:parts.filter(p=>p.trim()!==nm).slice(0,3).join(',').trim(),km:c?dist({lat:c[0],lng:c[1]},{lat:+x.lat,lng:+x.lon}):null}};
   const res=r.map(fmtR).sort((p,q)=>(p.km??0)-(q.km??0)).slice(0,5);box._r=[...res,{name,cuisine:'added by you',hours:''}];
@@ -326,7 +345,7 @@ const A={
    +`<div class="item" data-act="choosemeal" data-i="${di}" data-k="${k}" data-j="${res.length}" style="cursor:pointer;margin:6px 0 0"><div class="grow"><b>Use “${esc(name)}” as typed</b><small>${res.length?'None of these? ':'Not found on the map. '}Save the name without a map pin.</small></div><button class="ghost">Use</button></div><button class="ghost" data-act="closemeal" data-i="${di}">Cancel</button>`;return'async'},
  clearmeal:(t,el)=>{delete t.days[+el.dataset.i].meals?.[el.dataset.k]},
  closemeal:(t,el)=>{document.getElementById('meal-'+el.dataset.i).innerHTML='';return'skip'},
- schedule:(t,el)=>{const d=t.days[+el.dataset.i],pl=d.items.filter(i=>i.type==='place');if(!pl.length){flash('Add places to this day first.');return'skip'}
+ schedule:(t,el)=>{const d=t.days[+el.dataset.i],pl=d.items.filter(i=>i.type==='place'&&i.lat!=null);if(!pl.length){flash('Add places to this day first.');return'skip'}
   const mt={breakfast:'08:30'};const pin=m=>m&&m.lat!=null?m:null;let cur=9*60+30,lunch=null,prev=pin(d.meals?.breakfast);
   pl.forEach(p=>{if(prev)cur+=Math.min(45,walkMin(dist(prev,p)));if(lunch===null&&cur>=12*60+30){lunch=cur;cur+=75;prev=pin(d.meals?.lunch)||prev}
    if(prev)cur=Math.ceil(cur/15)*15;p.time=hm(cur);cur+=profile(p).min;prev=p});
