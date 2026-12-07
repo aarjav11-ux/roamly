@@ -174,10 +174,10 @@ function placeLinks(p){if(p.kind==='flight')return p.flight?`<div class="links r
  return`<div class="links row" style="margin:4px 0;gap:10px"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${enc(mq)}">🗺 Maps ↗</a>
  ${p.lat!=null?`<a href="grab://open?screenType=BOOKING&dropOffLatitude=${p.lat}&dropOffLongitude=${p.lng}&dropOffName=${enc(p.name)}">🚕 Grab → here</a>`:''}
  <a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${enc(p.name+' '+(p.city||''))}">▶ Video ↗</a></div>`}
-function guide(g){if(!g)return'';const li=a=>a.length?`<ul style="margin:4px 0 8px;padding-left:18px">${a.map(x=>{const i=x.indexOf(':');return`<li>${i>0&&i<70?`<b style="display:inline">${esc(x.slice(0,i))}:</b>${esc(x.slice(i+1))}`:esc(x)}</li>`}).join('')}</ul>`:'';
+function guide(g){if(!g)return'';const li=a=>(a=Array.isArray(a)?a:a?[a]:[]).length?`<ul style="margin:4px 0 8px;padding-left:18px">${a.map(x=>{const i=x.indexOf(':');return`<li>${i>0&&i<70?`<b style="display:inline">${esc(x.slice(0,i))}:</b>${esc(x.slice(i+1))}`:esc(x)}</li>`}).join('')}</ul>`:'';
  return`<details style="margin:4px 0"><summary style="cursor:pointer;color:var(--acc);font-weight:600">${g.icon||'📖'} ${esc(g.label||'Guide')}${g.type?' · '+esc(g.type):''}</summary>${g.sched?`<p class="mute" style="margin:4px 0">${esc(g.sched)}</p>`:''}
  ${g.pop?.length?`<b>⭐ Must-try & popular</b>${li(g.pop)}`:''}${g.tips?.length?`<b>⚠️ Tips & cautions</b>${li(g.tips)}`:''}
- ${(g.sections||[]).map(s=>`<b>${esc(s.h)}</b>${li(s.items)}`).join('')}</details>`}
+ ${(g.sections||[]).map(s=>{const[h,it]=Array.isArray(s)?s:[s.h,s.items];return`<b>${esc(h)}</b>${li(it)}`}).join('')}</details>`}
 function itinerary(t){const used=new Set(t.days.flatMap(d=>d.items.map(i=>i.kind)).filter(Boolean));
  let h=(used.size?`<div class="row" style="font-size:12px;gap:12px;margin-bottom:8px">${Object.entries(KINDS).filter(([k])=>used.has(k)).map(([k,v])=>`<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${v[1]}"></span> ${v[0]}</span>`).join('')}</div>`:'')+`<div class="chips">${t.days.map((d,i)=>`<button class="pill" data-act="jump" data-i="${i}">${fmt(dayDate(t,i),{weekday:'short',month:'numeric',day:'numeric'})}</button>`).join('')}</div>`;
  t.days.forEach((d,di)=>{const c=COLORS[di%COLORS.length];let n=0,prev=null;
