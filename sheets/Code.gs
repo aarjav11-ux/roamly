@@ -93,7 +93,9 @@ function doGet(e) {
 function doPost(e) {
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    const body = JSON.parse(e.postData.contents), t = body.trip, sh = trips_();
+    const body0 = JSON.parse(e.postData.contents);
+    if (body0.inboxKey !== undefined) return json_(inboxAdd_(body0));
+    const body = body0, t = body.trip, sh = trips_();
     const who = session_(body.token);
     if (!who) return json_({ ok: false, error: 'bad_token' });
     let r = findRow_(sh, t.id);
@@ -133,3 +135,44 @@ function writeReadable_(t) {
 
 // Run this once from the editor (Run ▶) to let the script send login-code emails.
 function authorize() { MailApp.getRemainingDailyQuota(); UrlFetchApp.fetch('https://www.google.com', { muteHttpExceptions: true }); }
+
+// ---------- Email inbox import (used by the overnight job) ----------
+// Run setupInbox() once from the editor: it creates a secret key and logs it.
+function setupInbox() {
+  const key = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+  PropertiesService.getScriptProperties().setProperty('INBOX_KEY', key);
+  Logger.log('INBOX_KEY=' + key);
+}
+// body: { inboxKey, tripId, source:{msgId, subject}, res:[booking…], items:[{date:'YYYY-MM-DD', item:{…}}], notes:'' }
+function inboxAdd_(b) {
+  const want = PropertiesService.getScriptProperties().getProperty('INBOX_KEY');
+  if (!want || b.inboxKey !== want) return { ok: false, error: 'bad_key' };
+  const sh = trips_(), r = findRow_(sh, b.tripId);
+  if (!r) return { ok: false, error: 'not_found' };
+  const row = sh.getRange(r, 1, 1, sh.getLastColumn()).getValues()[0], t = JSON.parse(row.slice(7).join(''));
+  if (b.list) return { ok: true, start: t.start, days: t.days.length, done: t.inboxDone || [], travelers: t.travelers,
+    res: (t.res || []).map(x => ({ type: x.type, title: x.title, when: x.when, conf: x.conf })) };
+  const src = b.source || {};
+  t.inboxDone = t.inboxDone || [];
+  if (src.msgId && t.inboxDone.indexOf(src.msgId) >= 0) return { ok: true, skipped: 'already_done' };
+  const uid = () => Math.random().toString(36).slice(2, 9), tag = '📧 ' + (src.subject || 'email');
+  let nRes = 0, nItems = 0;
+  (b.res || []).forEach(x => { x.id = uid(); x.fromEmail = tag; t.res.push(x); nRes++; });
+  const d0 = new Date(t.start + 'T00:00:00');
+  (b.items || []).forEach(x => {
+    const di = Math.round((new Date(x.date + 'T00:00:00') - d0) / 864e5);
+    if (di < 0 || di >= t.days.length) return;
+    const it = Object.assign({ id: uid(), type: 'place', note: '' }, x.item, { fromEmail: tag });
+    t.days[di].items.push(it); nItems++;
+  });
+  if (src.msgId) t.inboxDone.push(src.msgId);
+  (t.inboxLog = t.inboxLog || []).unshift({ when: new Date().toISOString(), subject: src.subject || '', res: nRes, items: nItems, notes: b.notes || '' });
+  t.inboxLog = t.inboxLog.slice(0, 50);
+  const rev = +row[6] + 1, data = JSON.stringify(t), parts = [];
+  for (let i = 0; i < data.length; i += CHUNK) parts.push(data.slice(i, i + CHUNK));
+  sh.getRange(r, 8, 1, Math.max(1, sh.getLastColumn() - 7)).clearContent();
+  sh.getRange(r, 1, 1, 7 + parts.length).setValues([[t.id, t.name, t.dest, t.start, t.days.length, new Date(), rev].concat(parts)]);
+  writeReadable_(t);
+  sheet_('Log', ['when', 'who', 'trip', 'rev']).appendRow([new Date(), 'email import: ' + (src.subject || ''), t.name, rev]);
+  return { ok: true, rev, res: nRes, items: nItems };
+}
