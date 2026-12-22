@@ -97,7 +97,7 @@ if(!S){const t=mkTrip('Weekend in Lisbon','Lisbon','2027-03-12',3);t.currency='�
  t.days[1].items=[{id:uid(),type:'note',text:'Wear comfy shoes, Alfama is hilly.'},{id:uid(),type:'place',name:'Alfama',lat:38.7114,lng:-9.13,time:'09:30',note:''},{id:uid(),type:'place',name:'São Jorge Castle',lat:38.7139,lng:-9.1335,time:'11:30',note:''}];
  t.expenses=[{id:uid(),what:'Flights',amt:240,cat:'Transport',date:'2027-01-10',paidBy:'You'},{id:uid(),what:'Hotel',amt:360,cat:'Lodging',date:'2027-01-12',paidBy:'You'}];t.budget=1000;
  S={trips:[t],cur:t.id,tab:'overview'}}
-S.trips.forEach(migrate);S.tab=['overview','itinerary','bookings','guides','prep','explore','budget','journal'].includes(S.tab)?S.tab:'overview';
+S.trips.forEach(migrate);S.tab=['overview','itinerary','bookings','guides','prep','dutyfree','explore','budget','journal'].includes(S.tab)?S.tab:'overview';
 const T=()=>S.trips.find(t=>t.id===S.cur)||S.trips[0];
 const dayDate=(t,i)=>{const d=new Date(t.start+'T00:00');d.setDate(d.getDate()+i);return d};
 const fmt=(d,o)=>d.toLocaleDateString(undefined,o);
@@ -312,8 +312,8 @@ function render(){const t=T();if(S.tab==='journal')S.tab='overview';if(S.tab==='
  const end=dayDate(t,t.days.length-1);
  const ppl=`<span class="row" style="gap:3px">${t.travelers.slice(0,8).map(n=>`<span class="num" title="${esc(n)}">${esc(n[0]||'?').toUpperCase()}</span>`).join('')}${t.travelers.length>8?`<small>+${t.travelers.length-8}</small>`:''}</span>`;
  let h=S.tab==='overview'?guideHero(t):`<div class="tbar"><div class="grow"><b>${esc(t.name)}</b><small>${fmt(dayDate(t,0),{month:'short',day:'numeric'})} – ${fmt(end,{month:'short',day:'numeric',year:'numeric'})} · ${t.days.length} days · ${esc(t.dest)}</small></div>${ppl}<button class="ghost" data-act="settings">✏️</button></div>`;
- h+=`<div class="tabs">${[['overview','Overview'],['itinerary','Itinerary'],['bookings','Bookings'],['prep','Travel prep'],['guides','Guides'],['budget','Budget']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
- h+=({overview,itinerary,bookings,prep,guides,explore,budget,journal})[S.tab](t);
+ h+=`<div class="tabs">${[['overview','Overview'],['itinerary','Itinerary'],['bookings','Bookings'],['prep','Travel prep'],['dutyfree','Duty free'],['guides','Guides'],['budget','Budget']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
+ h+=({overview,itinerary,bookings,prep,dutyfree,guides,explore,budget,journal})[S.tab](t);
  side.innerHTML=h;drawMap();acct();if(HERE&&S.tab==='overview'){const n=document.getElementById('near');if(n)n.innerHTML=nowSuggest(t,HERE)}if(S.tab==='explore')loadExplore(t)}
 
 // Google Maps links → {name, lat, lng}
@@ -391,6 +391,38 @@ function formModal(t,f){f=f||{};modal(`<h3>${f.id?'Edit form':'Add an arrival fo
  <label class="f">Who must fill it<input id="f-who" value="${esc(f.who||'')}"></label><label class="f">Notes<textarea id="f-status" rows="2">${esc(f.status||'')}</textarea></label>
  <label class="f">What to enter (one per line: <i>Field: hint</i>)<textarea id="f-fields" rows="5">${esc((f.fields||[]).map(([a,b])=>a+': '+b).join('\n'))}</textarea></label>
  <div class="row" style="margin-top:10px"><button data-act="saveform" data-id="${f.id||''}">Save</button><button class="ghost" data-act="close">Cancel</button><span class="grow"></span>${f.id?`<button class="ghost" style="color:#c92a2a" data-act="delform" data-id="${f.id}">Delete</button>`:''}</div>`)}
+// ---------- Duty free ----------
+const AIRPORTS={DAD:['Da Nang','VN'],HAN:['Hanoi Noi Bai','VN'],SGN:['Ho Chi Minh City Tan Son Nhat','VN'],PQC:['Phu Quoc','VN'],CXR:['Cam Ranh','VN'],BKK:['Bangkok Suvarnabhumi','TH'],DMK:['Bangkok Don Mueang','TH'],HKT:['Phuket','TH'],SIN:['Singapore Changi','SG'],DXB:['Dubai','AE'],BLR:['Bengaluru','IN'],BOM:['Mumbai','IN'],DEL:['Delhi','IN'],MAA:['Chennai','IN'],HYD:['Hyderabad','IN'],CCU:['Kolkata','IN'],COK:['Kochi','IN']};
+const DFLIB={
+ VN:{flag:'🇻🇳',name:'Vietnam',tip:'Vietnam airport duty free is pricier than city shops for coffee and snacks. Buy those in town (Big C, WinMart, Lotte Mart) and use the airport for last-minute gifts and liquor.',
+  items:[['☕','Vietnamese coffee','Trung Nguyên Legend, G7 3-in-1, phin filters. Gift boxes travel well.','food'],['🍫','Marou chocolate','Single-origin Vietnamese craft chocolate: the best edible gift.','food'],['🥜','Cashews & dried fruit','Roasted Bình Phước cashews, dried jackfruit, mango and lotus seeds. Vegetarian.','food'],['🍵','Lotus & artichoke tea','Hội An / Dalat specialities, light to carry.','food'],['🧣','Silk scarves & ties','Lightweight gifts. Check the label says 100% silk.','gift'],['🏺','Lacquerware','Bowls, boxes and trays in gift packs.','gift'],['🥃','Rice spirit / local gin','Sơn Tinh, Saigon Baigur gin: unique bottles. Counts towards your liquor allowance.','alcohol'],['💄','Cosmetics','International brands, often similar to India prices: compare first.','beauty']]},
+ TH:{flag:'🇹🇭',name:'Thailand',tip:'King Power at Suvarnabhumi is open to transit passengers. Pick up after security so liquids are sealed in a tamper bag for your next flight.',
+  items:[['🧴','Thai herbal balms & inhalers','Tiger Balm, Ya Dom (Poy-Sian) inhalers, Siang Pure oil.','beauty'],['🌿','Thai skincare','Snail White, Mistine, Madame Heng soap, Erb spa sets.','beauty'],['🧣','Jim Thompson silk','Scarves, ties and pouches: classic Thai gift.','gift'],['🥭','Dried mango & Thai snacks','Tao Kae Noi seaweed, Koh-Kae peanuts, dried mango. Check ingredients for veg.','food'],['🥃','Thai rum / Mekhong','Unique Thai spirits. Counts towards your liquor allowance.','alcohol']]},
+ SG:{flag:'🇸🇬',name:'Singapore',tip:'Changi duty free is big; prices are good for liquor and chocolate.',items:[['🍪','Kaya & Bengawan Solo cookies','Local treats in gift tins.','food'],['🍵','TWG tea','Singapore tea brand in gift tins.','food'],['🥃','Liquor','Good prices on single malts.','alcohol']]},
+ AE:{flag:'🇦🇪',name:'UAE',tip:'Dubai Duty Free often has the best liquor and gold prices in the region.',items:[['🌴','Dates & date chocolates','Bateel, Al Nassma camel-milk chocolate.','food'],['🥃','Liquor','Big multi-buy offers.','alcohol'],['🪙','Gold','Check India’s gold import limits before buying.','gift']]},
+ IN:{flag:'🇮🇳',name:'India (arrival duty free)',tip:'Indian airports have arrival duty free before customs. Buying liquor here means you do not carry bottles on the flight.',
+  items:[['🥃','Liquor on arrival','Buy after landing, before customs: within the 2-litre allowance per adult.','alcohol'],['🍫','Chocolates','Easy last-minute gifts for home.','food']]}};
+// Indian customs allowance for returning residents (summary)
+const IN_ALLOW=[['Goods','About ₹50,000 of goods per adult, duty free (not for infants)'],['Alcohol','Up to 2 litres of alcohol or wine per adult'],['Cigarettes','Up to 100 cigarettes or 25 cigars'],['Gold','Separate limits for gold jewellery depending on stay abroad'],['Cash','Declare foreign cash over US$5,000, or over US$10,000 in total']];
+function tripAirports(t){const seen=[];(t.res||[]).filter(r=>r.type==='Flight').sort((a,b)=>(a.when||'')<(b.when||'')?-1:1).forEach(r=>{(r.title.match(/\b[A-Z]{3}\b/g)||[]).forEach(c=>{if(AIRPORTS[c]&&!seen.includes(c))seen.push(c)})});return seen}
+function dutyfree(t){t.dflist??=[];const ap=tripAirports(t),home=t.home||'India',homeCode=home==='India'?'IN':'';
+ const countries=[...new Set(ap.map(c=>AIRPORTS[c][1]))].filter(c=>DFLIB[c]);
+ if(!countries.length)countries.push(...Object.keys(DFLIB).filter(k=>new RegExp(DFLIB[k].name.split(' ')[0],'i').test(t.dest)));
+ const want=new Set(t.dflist.map(x=>x.t));const f=S.dff||'';
+ let h=`<div class="gcard" style="margin-top:14px"><small class="mute">DUTY-FREE SHOPPING</small><div style="font-size:20px;font-weight:800">What’s worth buying on the way out</div>
+  <small class="mute">Airports on this trip: ${ap.length?ap.map(c=>`<b style="display:inline">${c}</b> ${esc(AIRPORTS[c][0])}`).join(' · '):'add flights in Bookings to see them'}</small></div>`;
+ // my list
+ const tot=t.dflist.reduce((a,x)=>a+(+x.price||0),0);
+ h+=`<h2>🛍️ My duty-free list</h2><div class="gcard">${t.dflist.map(x=>`<div class="row" style="padding:4px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-f="bought" data-id="${x.id}" ${x.bought?'checked':''}><span class="grow ${x.bought?'done':''}">${esc(x.e||'🛍️')} ${esc(x.t)} <small class="mute">${esc(x.where||'')}</small></span><input type="number" placeholder="${t.currency}" value="${x.price||''}" data-f="price" data-id="${x.id}" style="width:90px"><button class="ghost" data-act="dfdel" data-id="${x.id}">✕</button></div>`).join('')||'<div class="mute">Tap ＋ on a suggestion below, or add your own.</div>'}
+  <div class="row" style="margin-top:8px"><input class="grow" id="df-new" placeholder="Add your own item, e.g. Weasel coffee for Mom"><button data-act="dfadd">Add</button></div>
+  ${tot?`<div style="margin-top:8px"><b>Total ${money(t,tot)}</b> ${homeCode==='IN'?`<small class="mute">· India duty-free allowance is about ₹50,000 per adult${tot>50000*Math.max(1,t.travelers.length)?' — over the group allowance!':''}</small>`:''}</div>`:''}</div>`;
+ h+=`<div class="row" style="gap:6px;margin-top:14px">${[['','All'],['food','Food'],['gift','Gifts'],['beauty','Beauty'],['alcohol','Alcohol']].map(([k,l])=>`<button class="pill" data-act="dff" data-k="${k}" style="${f===k?'background:var(--acc);color:#fff':''}">${l}</button>`).join('')}</div>`;
+ for(const c of [...countries,...(homeCode&&!countries.includes(homeCode)?[homeCode]:[])]){const L=DFLIB[c],codes=ap.filter(a=>AIRPORTS[a][1]===c);
+  h+=`<h2>${L.flag} ${esc(L.name)}${codes.length?` <small class="mute">${codes.join(', ')}</small>`:''}</h2><div class="gcard"><div class="mute" style="font-size:13px;margin-bottom:8px">💡 ${esc(L.tip)}</div>
+   ${L.items.filter(i=>!f||i[3]===f).map(([e,n,d])=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line);align-items:flex-start"><span style="font-size:22px">${e}</span><div class="grow"><b>${esc(n)}</b><small>${esc(d)}</small></div>${want.has(n)?'<small class="mute">✓ on list</small>':`<button class="ghost" style="color:var(--acc)" data-act="dfwant" data-c="${c}" data-n="${esc(n)}">＋ List</button>`}</div>`).join('')||'<div class="mute">Nothing in this category.</div>'}</div>`}
+ if(homeCode==='IN')h+=`<h2>🇮🇳 What you can bring into India duty free</h2><div class="gcard"><table class="gt">${IN_ALLOW.map(([a,b])=>`<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}</table><small class="mute">Summary only; check Indian Customs before buying a lot.</small></div>`;
+ h+=`<p class="mute" style="font-size:12px;margin-top:10px">Liquids over 100 ml bought before a connecting flight must stay sealed in the duty-free bag with the receipt.</p>`;
+ return h}
 function prep(t){const all=t.sections.flatMap(s=>s.items),done=all.filter(x=>x.done).length,f=S.pf||'';
  const daysTo=Math.round((dayDate(t,0)-new Date(ymd(new Date())+'T00:00'))/864e5);
  let h=`<div class="gcard" style="margin-top:14px"><div class="row"><div class="grow"><small class="mute">TRAVEL PREPARATION</small><div style="font-size:24px;font-weight:800">${done} of ${all.length} done</div><small class="mute">${daysTo>0?`${daysTo} day${daysTo===1?'':'s'} until the trip`:daysTo>-t.days.length?'Trip in progress':'Trip is over'}</small></div>
@@ -679,6 +711,10 @@ const A={
  delsec:(t,el)=>{const x=t.sections.find(s=>s.id===el.dataset.id);if(!x||!confirm(`Delete the checklist "${x.title||'Untitled'}"?`))return'skip';t.sections=t.sections.filter(s=>s!==x)},
  prepreset:t=>{if(!confirm('Untick every item in every checklist?'))return'skip';t.sections.forEach(s=>s.items.forEach(x=>x.done=false))},
  pf:(t,el)=>{S.pf=el.dataset.k},
+ dff:(t,el)=>{S.dff=el.dataset.k},
+ dfwant:(t,el)=>{const L=DFLIB[el.dataset.c],it=L.items.find(i=>i[1]===el.dataset.n);t.dflist??=[];t.dflist.push({id:uid(),t:el.dataset.n,e:it?.[0],where:L.name})},
+ dfadd:t=>{const v=document.getElementById('df-new').value.trim();if(!v)return'skip';t.dflist??=[];t.dflist.push({id:uid(),t:v,e:'🛍️'})},
+ dfdel:(t,el)=>{t.dflist=t.dflist.filter(x=>x.id!==el.dataset.id)},
  editform:(t,el)=>{formModal(t,(t.forms||[]).find(f=>f.id===el.dataset.id));return'skip'},
  delform:(t,el)=>{if(!confirm('Delete this form?'))return'skip';t.forms=t.forms.filter(f=>f.id!==el.dataset.id);M.hidden=true},
  formdone:(t,el)=>{const f=t.forms.find(x=>x.id===el.dataset.id);if(!f)return'skip';f.done??={};f.done[el.dataset.n]=!f.done[el.dataset.n]},
