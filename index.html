@@ -71,6 +71,7 @@ body{background:var(--cream);font-family:Inter,system-ui,-apple-system,sans-seri
 @media (min-width:1100px){main{grid-template-columns:minmax(560px,1fr) minmax(380px,38%)}#side{padding:0 28px 60px}.tabs{margin:0 -28px 8px;padding-left:28px;padding-right:28px}}
 .kbtn{display:inline-block;background:#ff5b00;color:#fff!important;font-weight:600;font-size:12px;padding:5px 10px;border-radius:99px;text-decoration:none;white-space:nowrap}.kadd{font-size:12px;color:#ff5b00!important;padding:3px 6px}.kedit{font-size:11px;padding:2px 4px}
 .tabs button{white-space:nowrap;flex:none}
+.nowrow:hover{background:#134e4a0d}
 </style>
 </head>
 <body>
@@ -232,7 +233,7 @@ let NOWAT=null;
 function timeNow(t){const now=NOWAT?new Date(NOWAT):new Date(),H=now.getHours()+now.getMinutes()/60;
  const di=Math.floor((new Date(now.toDateString())-dayDate(t,0))/864e5),hm=d=>{const h=Math.floor(d),m=Math.round((d-h)*60);return(h?h+' h ':'')+(m||!h?m+' min':'')};
  const mm=x=>{const[h,m]=(x.time||'').split(':');return+h+(+m||0)/60};
- const row=(x,lbl)=>`<div class="item" style="border-left:3px solid ${KC[x.kind]||'#0c8a6e'};padding-left:10px"><div class="grow"><small style="color:var(--mute);font-weight:700;letter-spacing:.06em">${lbl}</small><b>${esc(x.time)} · ${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small>`:''}</div>${x.guide?`<button class="ghost" data-act="placepage" data-id="${x.id}">Guide ›</button>`:''}</div>`;
+ const row=(x,lbl)=>`<div class="item nowrow" data-act="placepage" data-id="${x.id}" title="Open details" style="cursor:pointer;border-left:3px solid ${KC[x.kind]||'#0c8a6e'};padding-left:10px"><div class="grow"><small style="color:var(--mute);font-weight:700;letter-spacing:.06em">${lbl}</small><b>${esc(x.time)} · ${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small>`:''}</div><span class="ghost" style="color:var(--acc);font-weight:600">${x.guide?'Guide':'Details'} ›</span></div>`;
  const fd=(i,o)=>fmt(dayDate(t,i),o||{weekday:'long',day:'numeric',month:'short'});
  const due=formsDue(t,now).map(f=>`<div style="background:#fff4e0;border:1px solid #c8962a;border-radius:10px;padding:8px 10px;margin-bottom:8px">🛂 <b style="display:inline">Fill now: ${esc(f.name)}</b> <small class="mute">(${t.travelers.filter(p=>!f.done?.[p]).length} people left)</small><div class="row" style="gap:6px;margin-top:4px">${f.url?`<a class="kbtn" style="background:var(--acc)" target="_blank" rel="noopener" href="${esc(f.url)}">Open form ↗</a>`:''}<button class="ghost" data-act="go" data-to="prep">Details & tick off ›</button></div></div>`).join('');
  if(di<0){const d0=t.days[0],first=d0.items.filter(x=>x.type==='place'&&x.time).sort((a,b)=>mm(a)-mm(b))[0];
