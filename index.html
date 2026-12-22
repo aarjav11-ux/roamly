@@ -129,7 +129,7 @@ const KC={food:'#e8590c',stay:'#8e44ad',sight:'#0c8a6e',flight:'#1c7ed6',move:'#
 const CITYPAL=['#e08a1e','#c98a2a','#134e4a','#2f7d6b','#1f9e89','#5a4fcf','#c2410c','#0e7490','#9d174d'];
 const KW={flight:/\b(fly|flight|airport|depart|✈)/i,stay:/\b(hotel|resort|hostel|check-?in|check-?out|stay|villa|inn|airbnb|lodge)\b/i,food:/\b(lunch|dinner|breakfast|brunch|café|cafe|coffee|restaurant|bar|food|eat|bistro|pho|street food|bakery|market food)\b/i,move:/\b(transfer|cab|taxi|grab|uber|train|bus|ferry|drive|→ ?\w+ (by|via))\b/i};
 function guessKind(n){for(const k of['flight','stay','food','move'])if(KW[k].test(n||''))return k;return'sight'}
-function fillTrip(t){(t.days||[]).forEach(d=>(d.items||[]).forEach(i=>{if(i.type!=='place')return;i.kind??=guessKind(i.name);if(!i.city&&t.dest)i.city=t.dest.split(/[,·]/)[0].trim()}))}
+function fillTrip(t){seedForms(t);(t.days||[]).forEach(d=>(d.items||[]).forEach(i=>{if(i.type!=='place')return;i.kind??=guessKind(i.name);if(!i.city&&t.dest)i.city=t.dest.split(/[,·]/)[0].trim()}))}
 function cityOf(d){const c={};d.items.forEach(i=>{if(i.city)c[i.city]=(c[i.city]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||''}
 function cityColors(t){const m={};let k=0;t.days.forEach(d=>{const c=cityOf(d);if(c&&!m[c])m[c]=CITYPAL[k++%CITYPAL.length]});(t.groups||[]).forEach(g=>(g.where||[]).forEach(w=>{if(w&&!m[w]){const wl=w.toLowerCase().replace('saigon','ho chi minh'),hit=Object.keys(m).find(c=>wl.includes(c.toLowerCase().split(' ')[0]));m[w]=hit?m[hit]:CITYPAL[k++%CITYPAL.length]}}));return m}
 const short=s=>String(s||'').replace(/\s*[—(·].*$/,'').replace(/^(Fly|Grab|Cab)\s+/,'').split(' ').slice(0,3).join(' ');
@@ -233,12 +233,13 @@ function timeNow(t){const now=NOWAT?new Date(NOWAT):new Date(),H=now.getHours()+
  const mm=x=>{const[h,m]=(x.time||'').split(':');return+h+(+m||0)/60};
  const row=(x,lbl)=>`<div class="item" style="border-left:3px solid ${KC[x.kind]||'#0c8a6e'};padding-left:10px"><div class="grow"><small style="color:var(--mute);font-weight:700;letter-spacing:.06em">${lbl}</small><b>${esc(x.time)} · ${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small>`:''}</div>${x.guide?`<button class="ghost" data-act="placepage" data-id="${x.id}">Guide ›</button>`:''}</div>`;
  const fd=(i,o)=>fmt(dayDate(t,i),o||{weekday:'long',day:'numeric',month:'short'});
+ const due=formsDue(t,now).map(f=>`<div style="background:#fff4e0;border:1px solid #c8962a;border-radius:10px;padding:8px 10px;margin-bottom:8px">🛂 <b style="display:inline">Fill now: ${esc(f.name)}</b> <small class="mute">(${t.travelers.filter(p=>!f.done?.[p]).length} people left)</small><div class="row" style="gap:6px;margin-top:4px">${f.url?`<a class="kbtn" style="background:var(--acc)" target="_blank" rel="noopener" href="${esc(f.url)}">Open form ↗</a>`:''}<button class="ghost" data-act="go" data-to="prep">Details & tick off ›</button></div></div>`).join('');
  if(di<0){const d0=t.days[0],first=d0.items.filter(x=>x.type==='place'&&x.time).sort((a,b)=>mm(a)-mm(b))[0];
-  return`<div>🗓️ <b style="display:inline">${-di===1?'Trip starts tomorrow':`Trip starts in ${-di} days`}</b> (${fd(0)}).</div>${first?row(first,'FIRST UP'):''}<small class="mute">${-di<=3?'Time to pack: open the Travel prep tab.':'Use Bookings to check flights and stays are confirmed.'}</small>`}
+  return due+`<div>🗓️ <b style="display:inline">${-di===1?'Trip starts tomorrow':`Trip starts in ${-di} days`}</b> (${fd(0)}).</div>${first?row(first,'FIRST UP'):''}<small class="mute">${-di<=3?'Time to pack: open the Travel prep tab.':'Use Bookings to check flights and stays are confirmed.'}</small>`}
  if(di>=t.days.length)return`<div>🏁 The trip is over (ended ${fd(t.days.length-1)}). Check who still owes whom in the Budget tab.</div>`;
  const d=t.days[di],its=d.items.filter(x=>x.type==='place'&&x.time).sort((a,b)=>mm(a)-mm(b));
  const cur=[...its].reverse().find(x=>mm(x)<=H),nx=its.find(x=>mm(x)>H),later=its.filter(x=>mm(x)>H).slice(1,4);
- let h=`<div style="margin-bottom:8px">📅 <b style="display:inline">Day ${di+1} of ${t.days.length}</b> · ${fd(di)}${cityOf(d)?` · in <b style="display:inline">${esc(cityOf(d))}</b>`:''}${d.sub?`<small style="display:block">${esc(d.sub)}</small>`:''}</div>`;
+ let h=due+`<div style="margin-bottom:8px">📅 <b style="display:inline">Day ${di+1} of ${t.days.length}</b> · ${fd(di)}${cityOf(d)?` · in <b style="display:inline">${esc(cityOf(d))}</b>`:''}${d.sub?`<small style="display:block">${esc(d.sub)}</small>`:''}</div>`;
  if(cur)h+=row(cur,'NOW / LAST STARTED');else h+=`<div class="mute">☀️ The day hasn't started yet.</div>`;
  if(nx){const gap=mm(nx)-H;h+=row(nx,`NEXT · IN ${hm(gap).toUpperCase()}`);if(gap<=0.75)h+=`<div style="color:#c92a2a;font-weight:600;margin:4px 0">⏰ Start heading to ${esc(nx.name)} now${nx.kind==='flight'?' (flights: be at the airport early)':''}.</div>`}
  else h+=`<div class="mute" style="margin-top:6px">🌙 Nothing else planned today.${di+1<t.days.length?` Tomorrow (${fd(di+1,{weekday:'short',day:'numeric'})}): ${esc(t.days[di+1].sub||cityOf(t.days[di+1])||'')}`:''}</div>`;
@@ -353,11 +354,49 @@ function overview(t){const st=steps(t),done=st.filter(s=>s[2]).length,lvl=done<4
 
 const PREPG=[['🧳 Packing','pack|cloth|electron|groom|personal care|health|medicine|flight bag|airline|outfit|also pack|essentials|miscellan'],['✅ Before you go','decision|to-do|todo|document|money|card|grab|visa|insurance|book'],['📖 Good to know','']];
 function prepGroup(s){const ti=(s.title||'').toLowerCase();if(!ti)return PREPG[0][0];for(const[g,re]of PREPG)if(!re||new RegExp(re).test(ti))return g}
+// ---------- Arrival / immigration forms ----------
+// Built-in library; a trip gets matching forms the first time it is opened (t.forms), then they are editable.
+const FORMLIB=[
+ {key:'vn-pai',flag:'🇻🇳',name:'Vietnam Pre-Arrival Information (digital arrival card)',match:t=>/vietnam|hanoi|saigon|ho chi minh|da nang|hoi an|phu quoc/i.test(t.dest),at:'start',before:3,
+  url:'https://prearrival.immigration.gov.vn',who:'Every foreign traveller, one per person (children too)',
+  status:'Required at Ho Chi Minh City (Tan Son Nhat) and Phu Quoc airports, and being rolled out at other airports. Fill it anyway: you get a QR code that speeds up immigration.',
+  how:'link',fields:[['Passport','Number, expiry, nationality exactly as on the passport'],['Visa / entry','e-Visa number (from the e-visa PDF), or “visa exemption”'],['Flight','Flight number into Vietnam and landing date'],['Address in Vietnam','First hotel name and address (see Bookings tab)'],['Contact','Your phone number and email'],['After submitting','Screenshot the QR code; show it at the immigration counter']]},
+ {key:'in-airsuvidha',flag:'🇮🇳',name:'India Air Suvidha 2.0 health self-declaration',match:t=>(t.home||'India')==='India',at:'end',before:1,
+  url:'https://airsuvidha.civilaviation.gov.in',who:'Every passenger flying into India, Indian passport holders included',
+  status:'Reactivated in June 2026 for all international arrivals. Check the portal before you fly home: it may be switched off again.',
+  how:'link',fields:[['Passport','Number, nationality, date of birth'],['Flight','Flight number home, PNR and seat number'],['Countries visited','Every country in the last 21 days (e.g. Vietnam, Thailand)'],['Address in India','Where you will stay after landing'],['Health','Any symptoms (fever, cough etc.): answer honestly'],['After submitting','Save the PDF / screenshot for the airline and arrival']]},
+ {key:'in-customs',flag:'🇮🇳',name:'India customs declaration (only if needed)',match:t=>(t.home||'India')==='India',at:'end',before:0,
+  url:'https://www.indiancustoms.gov.in',who:'Only if you carry goods over the duty-free allowance, or more than US$5,000 cash / US$10,000 total foreign currency',
+  status:'Most holiday travellers walk through the green channel and need nothing. Declare at the red channel or in the ATITHI app if you are over the limits.',
+  how:'text',fields:[['Duty-free allowance','About ₹50,000 of goods per adult (gold, electronics and alcohol have their own limits)'],['Cash','Declare foreign cash over US$5,000, or over US$10,000 including cards / cheques']]},
+ {key:'th-tdac',flag:'🇹🇭',name:'Thailand Digital Arrival Card (TDAC)',match:t=>/thailand|bangkok|phuket|\bBKK\b/i.test(t.dest+' '+(t.res||[]).map(r=>r.title+' '+(r.notes||'')).join(' ')),at:'start',before:3,
+  url:'https://tdac.immigration.go.th',who:'Only if you pass through Thai immigration. Not needed when you stay airside on a connection in Bangkok.',
+  status:'Transit through Bangkok on one ticket (bags checked through) does not need it. Fill it if you leave the airport or must re-check bags.',
+  how:'link',fields:[['Passport','Number and nationality'],['Flight','Flight into Thailand'],['Address in Thailand','Hotel, or “transit” if you only connect'],['After submitting','Keep the confirmation email / QR']]}];
+function seedForms(t){if(t.forms)return;t.forms=FORMLIB.filter(f=>f.match(t)).map(({match,...f})=>({id:uid(),...f,done:{}}))}
+function formWindow(t,f){const day=f.at==='end'?dayDate(t,t.days.length-1):dayDate(t,0),from=new Date(day);from.setDate(from.getDate()-(+f.before||0));return{from,day}}
+function formsDue(t,now){now=now||new Date();const today=new Date(now.toDateString());
+ return(t.forms||[]).filter(f=>{if(f.how==='text')return false;const{from,day}=formWindow(t,f);return today>=from&&today<=day&&t.travelers.some(n=>!f.done?.[n])})}
+function formCard(t,f){const{from,day}=formWindow(t,f),n=t.travelers.length,d=t.travelers.filter(p=>f.done?.[p]).length,o={day:'numeric',month:'short'};
+ return`<div class="gcard" style="border-left:4px solid ${d===n&&f.how!=='text'?'#2f9e44':'#c8962a'}"><div class="row" style="align-items:flex-start"><span style="font-size:26px">${f.flag||'🛂'}</span><div class="grow"><b style="font-size:15px">${esc(f.name)}</b>
+  <small style="display:block;margin-top:2px">📅 ${f.how==='text'?'At arrival':`Fill between <b style="display:inline">${fmt(from,o)}</b> and landing on <b style="display:inline">${fmt(day,o)}</b>`} · 👥 ${esc(f.who||'')}</small></div><button class="ghost kedit" data-act="editform" data-id="${f.id}" title="Edit">✎</button></div>
+  ${f.status?`<div class="mute" style="font-size:13px;margin:6px 0">${esc(f.status)}</div>`:''}
+  <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${f.url?`<a class="kbtn" style="background:var(--acc)" target="_blank" rel="noopener" href="${esc(f.url)}">📝 Open official form ↗</a>`:''}${(f.fields||[]).length?`<details><summary class="pill" style="display:inline-block;cursor:pointer">${f.how==='text'?'What to know':'What to enter'}</summary><table class="gt" style="margin-top:6px">${f.fields.map(([a,b])=>`<tr><td><b>${esc(a)}</b></td><td>${esc(b)}</td></tr>`).join('')}</table></details>`:''}</div>
+  ${f.how==='text'?'':`<div style="font-size:12px;margin-top:4px"><span class="mute">Done for (${d}/${n}):</span> ${t.travelers.map(p=>`<label style="display:inline-flex;gap:3px;margin:2px 8px 2px 0;align-items:center"><input type="checkbox" data-act="formdone" data-id="${f.id}" data-n="${esc(p)}" ${f.done?.[p]?'checked':''}>${esc(p)}</label>`).join('')}</div>`}</div>`}
+function formsSection(t){seedForms(t);return`<h2>🛂 Arrival & immigration forms</h2><p class="mute" style="margin-top:-4px;font-size:13px">Forms countries ask for before or at landing. Rules change: tap the official link to check before you fly.</p>${(t.forms||[]).map(f=>formCard(t,f)).join('')}<button class="pill" data-act="editform">＋ Add a form</button>`}
+function formModal(t,f){f=f||{};modal(`<h3>${f.id?'Edit form':'Add an arrival form'}</h3><label class="f">Name<input id="f-name" value="${esc(f.name||'')}" placeholder="e.g. Japan Visit Japan Web"></label>
+ <div class="row"><label class="f grow">Type<select id="f-how"><option value="link" ${f.how!=='text'?'selected':''}>Online form (link)</option><option value="text" ${f.how==='text'?'selected':''}>Just information / paper form</option></select></label><label class="f">Flag<input id="f-flag" value="${esc(f.flag||'🛂')}" style="width:60px"></label></div>
+ <label class="f">Official link<input id="f-url" value="${esc(f.url||'')}" placeholder="https://…"></label>
+ <div class="row"><label class="f grow">When<select id="f-at"><option value="start" ${f.at!=='end'?'selected':''}>Landing at the destination</option><option value="end" ${f.at==='end'?'selected':''}>Flying home</option></select></label><label class="f">Days before<input type="number" id="f-before" min="0" value="${f.before??3}" style="width:80px"></label></div>
+ <label class="f">Who must fill it<input id="f-who" value="${esc(f.who||'')}"></label><label class="f">Notes<textarea id="f-status" rows="2">${esc(f.status||'')}</textarea></label>
+ <label class="f">What to enter (one per line: <i>Field: hint</i>)<textarea id="f-fields" rows="5">${esc((f.fields||[]).map(([a,b])=>a+': '+b).join('\n'))}</textarea></label>
+ <div class="row" style="margin-top:10px"><button data-act="saveform" data-id="${f.id||''}">Save</button><button class="ghost" data-act="close">Cancel</button><span class="grow"></span>${f.id?`<button class="ghost" style="color:#c92a2a" data-act="delform" data-id="${f.id}">Delete</button>`:''}</div>`)}
 function prep(t){const all=t.sections.flatMap(s=>s.items),done=all.filter(x=>x.done).length,f=S.pf||'';
  const daysTo=Math.round((dayDate(t,0)-new Date(ymd(new Date())+'T00:00'))/864e5);
  let h=`<div class="gcard" style="margin-top:14px"><div class="row"><div class="grow"><small class="mute">TRAVEL PREPARATION</small><div style="font-size:24px;font-weight:800">${done} of ${all.length} done</div><small class="mute">${daysTo>0?`${daysTo} day${daysTo===1?'':'s'} until the trip`:daysTo>-t.days.length?'Trip in progress':'Trip is over'}</small></div>
   <div style="text-align:right"><button data-act="addsection">＋ New checklist</button><br><button class="ghost" style="margin-top:4px;font-size:12px" data-act="prepreset">↺ Untick all</button></div></div><div class="bar" style="margin-top:10px"><i style="width:${all.length?done/all.length*100:0}%"></i></div>
   <div class="row" style="margin-top:10px;gap:6px">${['','todo'].map(k=>`<button class="pill ${f===k?'on':''}" data-act="pf" data-k="${k}" style="${f===k?'background:var(--acc);color:#fff':''}">${k?'Only still to do':'Show everything'}</button>`).join('')}</div></div>`;
+ h+=formsSection(t);
  const pg=(t.pages||[]).filter(p=>/pack|baggage|matrix|kit|vault/i.test(p.title));
  if(pg.length)h+=`<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${pg.map(p=>`<button class="pill" data-act="gpage" data-id="${p.id}">📄 ${esc(p.title)}</button>`).join('')}</div>`;
  for(const[g]of PREPG){const ss=t.sections.filter(s=>prepGroup(s)===g);if(!ss.length)continue;
@@ -640,6 +679,12 @@ const A={
  delsec:(t,el)=>{const x=t.sections.find(s=>s.id===el.dataset.id);if(!x||!confirm(`Delete the checklist "${x.title||'Untitled'}"?`))return'skip';t.sections=t.sections.filter(s=>s!==x)},
  prepreset:t=>{if(!confirm('Untick every item in every checklist?'))return'skip';t.sections.forEach(s=>s.items.forEach(x=>x.done=false))},
  pf:(t,el)=>{S.pf=el.dataset.k},
+ editform:(t,el)=>{formModal(t,(t.forms||[]).find(f=>f.id===el.dataset.id));return'skip'},
+ delform:(t,el)=>{if(!confirm('Delete this form?'))return'skip';t.forms=t.forms.filter(f=>f.id!==el.dataset.id);M.hidden=true},
+ formdone:(t,el)=>{const f=t.forms.find(x=>x.id===el.dataset.id);if(!f)return'skip';f.done??={};f.done[el.dataset.n]=!f.done[el.dataset.n]},
+ saveform:(t,el)=>{const v=id=>(document.getElementById(id).value||'').trim();if(!v('f-name')){alert('Give the form a name.');return'skip'}t.forms??=[];
+  let f=t.forms.find(x=>x.id===el.dataset.id);if(!f){f={id:uid(),done:{}};t.forms.push(f)}
+  Object.assign(f,{name:v('f-name'),how:v('f-how'),flag:v('f-flag')||'🛂',url:v('f-url'),at:v('f-at'),before:+v('f-before')||0,who:v('f-who'),status:v('f-status'),fields:v('f-fields').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.indexOf(':');return i>0?[l.slice(0,i).trim(),l.slice(i+1).trim()]:[l,'']})});M.hidden=true},
  assign:(t,el)=>{if(el.value==='')return'skip';const i=t.saved.findIndex(p=>p.id===el.dataset.id);t.days[+el.value].items.push({...t.saved.splice(i,1)[0],type:'place'})},
  jump:(t,el)=>{document.getElementById('day-'+el.dataset.i).scrollIntoView({behavior:'smooth'});return'skip'},
  addnote:(t,el)=>t.days[el.dataset.i].items.push({id:uid(),type:'note',text:''}),
