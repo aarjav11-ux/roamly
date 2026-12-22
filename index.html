@@ -67,7 +67,7 @@ body{background:var(--cream);font-family:Inter,system-ui,-apple-system,sans-seri
 </style>
 </head>
 <body>
-<header><h1>✈ Roamly</h1><select id="tripSel"></select><button id="newTrip">+ New trip</button><span class="grow"></span><span id="sync" class="mute" style="font-size:12px"></span><button class="pill" data-act="collab">👥 Collaborate</button><button class="pill" data-act="share">Share</button><button class="ghost" data-act="settings">⋯ Trip settings</button></header>
+<header><h1>✈ Roamly</h1><select id="tripSel"></select><button id="newTrip">+ New trip</button><span class="grow"></span><span id="sync" class="mute" style="font-size:12px"></span><button class="pill" id="acct" data-act="account" hidden>🔑 Log in</button><button class="pill" data-act="collab">👥 Collaborate</button><button class="pill" data-act="share">Share</button><button class="ghost" data-act="settings">⋯ Trip settings</button></header>
 <div id="banner" hidden style="background:var(--acc2);color:var(--acc);padding:8px 16px"></div>
 <main><div id="side"></div><div id="map"></div></main>
 <div id="modal" hidden><div class="card" id="mbody"></div></div>
@@ -196,12 +196,21 @@ function guidePage(t,id){const p=(t.pages||[]).find(x=>x.id===id);if(!p)return''
 function guides(t){const P=t.pages||[];if(!P.length)return'<div class="gcard"><p class="mute">No guide pages in this trip yet.</p></div>';const grp={};P.forEach(p=>(grp[p.group||'Guides']??=[]).push(p));
  return Object.entries(grp).map(([g,ps])=>`<h2>${esc(g)}</h2><div class="g2">${ps.map(p=>`<a href="#" class="gcard" style="display:block;text-decoration:none;color:inherit;border-left:4px solid ${p.color||'#134e4a'};margin:0" data-act="gpage" data-id="${p.id}"><small class="cap" style="color:${p.color||'#134e4a'}">${esc(p.kicker||'')}${p.day!=null?' · '+fmt(dayDate(t,p.day),{day:'numeric',month:'short'}):''}</small><b>${esc(p.title)}</b><div class="mute" style="font-size:13px">${esc(p.blurb||p.sub||'')}</div></a>`).join('')}</div>`).join('<div style="height:8px"></div>')}
 // ---------- trips hosted in the repo (trips/*.json) ----------
+// The file seeds the trip; once a Google Sheet is linked (b.sync), the Sheet is the source of truth.
 const HOSTED=['trips/vietnam-26.json'];
-async function loadHosted(){let changed=false,name='';
+async function loadHosted(){let changed=false,name='',synced=false;
  for(const f of HOSTED){try{const r=await fetch(f+'?v='+Date.now());if(!r.ok)continue;const b=await r.json(),id='hosted-'+f.replace(/\W/g,'');
-  const i=S.trips.findIndex(x=>x.id===id);if(i>=0&&S.trips[i].hostedVer===b.ver)continue;
-  const t=migrate(b.trip);t.id=id;t.hostedVer=b.ver;if(i>=0)S.trips[i]=t;else{S.trips.push(t);S.cur=id;S.tab='overview'}changed=true;name=t.name}catch(e){console.warn('hosted trip',f,e)}}
- if(changed){save(false);render();flash('“'+name+'” is loaded and up to date.')}}
+  let i=S.trips.findIndex(x=>x.id===id),t=S.trips[i];
+  if(b.sync){S.syncUrl=b.sync;synced=true;
+   if(!t){t={id};S.trips.push(t);i=S.trips.length-1;S.cur=id;S.tab='overview'}
+   try{const q=await fetch(`${b.sync}?id=${encodeURIComponent(id)}&since=${t.rev||0}`).then(r=>r.json());
+    if(q.ok&&q.trip){adopt(t,q.trip,q.rev);changed=true;name=t.name;continue}if(q.ok&&q.unchanged)continue}catch(e){if(t.name)continue}
+   if(t.rev)continue}
+  else if(t&&t.hostedVer===b.ver)continue;
+  const n=migrate(b.trip);n.id=id;n.hostedVer=b.ver;if(b.sync){n.sync=true;n.rev=0}
+  if(i>=0)S.trips[i]=n;else{S.trips.push(n);S.cur=id;S.tab='overview'}changed=true;name=n.name;if(b.sync)dirty=true}catch(e){console.warn('hosted trip',f,e)}}
+ if(changed){save(false);render();flash('“'+name+'” is loaded and up to date.')}acct();
+ if(synced&&!S.user&&T().sync)loginModal();else if(dirty&&S.user)schedulePush()}
 // ---------- near me ----------
 let HERE=null;
 function nowSuggest(t,me){const now=new Date(),out=[],H=now.getHours()+now.getMinutes()/60;
@@ -272,7 +281,7 @@ function render(){const t=T();
  ${t.travelers.map(n=>`<span class="num" title="${esc(n)}" style="background:var(--hero)">${esc(n[0]||'?').toUpperCase()}</span>`).join('')}</div></div>
  <div class="tabs">${[['overview','Overview'],['itinerary','Itinerary'],['bookings','Bookings'],['guides','Guides'],['explore','Explore'],['budget','Budget'],['journal','Journal']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
  h+=({overview,itinerary,bookings,guides,explore,budget,journal})[S.tab](t);
- side.innerHTML=h;drawMap();if(HERE&&S.tab==='overview'){const n=document.getElementById('near');if(n)n.innerHTML=nowSuggest(t,HERE)}if(S.tab==='explore')loadExplore(t)}
+ side.innerHTML=h;drawMap();acct();if(HERE&&S.tab==='overview'){const n=document.getElementById('near');if(n)n.innerHTML=nowSuggest(t,HERE)}if(S.tab==='explore')loadExplore(t)}
 
 function searchBox(target,ph){return`<div class="row"><input class="grow" data-q="${target}" placeholder="${ph}"><button data-act="search" data-target="${target}">Search</button></div><div class="results" id="res-${target}"></div>`}
 function reacts(it){return`<span class="react row">${REACT.map(e=>`<button data-act="react" data-id="${it.id}" data-e="${e}" class="${it.react?.[e]?'on':''}">${e}</button>`).join('')}</span>`}
@@ -394,6 +403,12 @@ async function shareModal(t){t.shared=true;save();const url=location.origin+loca
  modal(`<h3>Share this trip</h3><p class="mute">Send this link to friends. When they open it, they get their own copy of the trip. Changes made after that won't sync between you.</p><textarea id="shareUrl" rows="4" readonly>${esc(url)}</textarea>
  <div class="row" style="margin-top:8px"><button data-act="copy">Copy link</button><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Check out my trip plan: '+url)}"><button class="pill">WhatsApp</button></a><button class="ghost" data-act="close">Close</button></div>`)}
 
+// ---------- login (name + trip PIN kept in the Google Sheet) ----------
+function loginModal(err){if(!S.syncUrl)return;modal(`<h3>👋 Log in to save your changes</h3><p class="mute">Edits are saved to the trip's Google Sheet, so they're there next time on any device. Ask the trip owner for the PIN.</p>
+ <label class="f">Your name<input id="lg-name" autocomplete="name" value="${esc(S.user?.name||'')}" placeholder="e.g. Aarjav"></label>
+ <label class="f">Trip PIN<input id="lg-pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN"></label>${err?`<p style="color:#c92a2a">${esc(err)}</p>`:''}
+ <div class="row" style="margin-top:10px"><button data-act="login">Log in</button><button class="ghost" data-act="close">Just look around</button></div>`);setTimeout(()=>document.getElementById('lg-name')?.focus(),50)}
+function acct(){const b=document.getElementById('acct');if(!b)return;b.hidden=!S.syncUrl;b.textContent=S.user?'👤 '+S.user.name:'🔑 Log in'}
 // ---------- Google Sheets sync ----------
 const syncEl=document.getElementById('sync');let pushT,pushing=false,dirty=false;
 const setSync=s=>syncEl.textContent=T().sync?s:'';
@@ -401,9 +416,11 @@ const wire=t=>{const {id,...r}=t,o={id,...r,res:r.res.map(({file,...x})=>x)};del
 function adopt(t,remote,rev){const keep={id:t.id,sync:true,rev,sort:t.sort,showBal:t.showBal,showBrk:t.showBrk,hideSteps:t.hideSteps};
  const files=Object.fromEntries((t.res||[]).filter(r=>r.file).map(r=>[r.id,[r.file,r.fileName]]));
  Object.keys(t).forEach(k=>delete t[k]);Object.assign(t,migrate(remote),keep);t.res.forEach(r=>{if(files[r.id])[r.file,r.fileName]=files[r.id]})}
-function schedulePush(){const t=T();if(!t?.sync||!S.syncUrl)return;dirty=true;setSync('Saving…');clearTimeout(pushT);pushT=setTimeout(push,1200)}
+let askedLogin=false;
+function schedulePush(){const t=T();if(!t?.sync||!S.syncUrl)return;if(!S.user){dirty=true;setSync('🔑 Log in to save');if(!askedLogin){askedLogin=true;loginModal()}return}dirty=true;setSync('Saving…');clearTimeout(pushT);pushT=setTimeout(push,1200)}
 async function push(){const t=T();if(!t.sync||pushing)return;pushing=true;dirty=false;
- try{const r=await fetch(S.syncUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({trip:wire(t),base:t.rev||0})}).then(r=>r.json());
+ try{const r=await fetch(S.syncUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({trip:wire(t),base:t.rev||0,pin:S.user?.pin||'',who:S.user?.name||''})}).then(r=>r.json());
+  if(r.error==='bad_pin'){S.user=null;save(false);acct();setSync('🔑 Log in to save');pushing=false;dirty=true;loginModal('Log in again — the PIN was not accepted.');return}
   if(r.ok){t.rev=r.rev;setSync('☁ Saved to Sheets')}else if(r.conflict){adopt(t,r.trip,r.rev);flash('A tripmate changed this trip at the same time. Showing their latest version — please redo your last edit.');render()}
   save(false)}catch(e){setSync('⚠ Offline – will retry');dirty=true;setTimeout(push,8000)}pushing=false;if(dirty)schedulePush()}
 async function pull(){const t=T();if(!t?.sync||!S.syncUrl||pushing||dirty)return;
@@ -426,6 +443,11 @@ async function joinTrip(j){const {u,id}=JSON.parse(new TextDecoder().decode(unb6
 // ---------- actions ----------
 const addPlace=(t,target,p)=>{p={id:uid(),type:'place',time:'',note:'',...p};if(target==='saved')t.saved.push(p);else t.days[+target.replace('day','')].items.push(p)};
 const A={
+ login:async()=>{const name=document.getElementById('lg-name').value.trim(),pin=document.getElementById('lg-pin').value.trim();if(!name){loginModal('Please enter your name.');return'async'}
+  try{const r=await fetch(S.syncUrl+'?login=1&pin='+encodeURIComponent(pin)).then(r=>r.json());if(!r.ok){loginModal('Wrong PIN. Try again.');return'async'}}catch(e){loginModal('Could not reach the Google Sheet. Check your internet.');return'async'}
+  S.user={name,pin};M.hidden=true;save(false);acct();flash('Logged in as '+name+'. Your changes now save to the Google Sheet.');if(dirty||T().sync)schedulePush();return'async'},
+ account:()=>{if(!S.user)return loginModal(),'skip';modal(`<h3>👤 ${esc(S.user.name)}</h3><p class="mute">Your changes save to the Google Sheet.</p><div class="row"><button data-act="logout">Log out</button><button class="ghost" data-act="close">Close</button></div>`);return'skip'},
+ logout:()=>{S.user=null;M.hidden=true;save(false);acct();flash('Logged out. You can still look around; log in to save changes.');return'async'},
  ivmode:(t,el)=>{S.iv=el.dataset.m},
  placepage:(t,el)=>{const b=document.getElementById('mbody');b.className='card wide';b.innerHTML=placePage(t,el.dataset.id);M.hidden=false;M.scrollTop=0;return'skip'},
  gpage:(t,el)=>{const b=document.getElementById('mbody');b.className='card wide';b.innerHTML=guidePage(t,el.dataset.id);M.hidden=false;M.scrollTop=0;return'skip'},
@@ -511,6 +533,7 @@ let ft;function flash(m){const b=document.getElementById('banner');b.textContent
 async function act(el,ev){const a=el.dataset.act;if(!A[a])return;ev&&ev.preventDefault?.();const r=await A[a](T(),el);if(r==='skip'||r==='async')return;save();render()}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.tagName==='SELECT')return;if(el.tagName==='A')e.preventDefault();act(el,e);
  const tb=e.target.closest('[data-tab]');});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='lg-pin'||e.target.id==='lg-name'))A.login()});
 document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb){S.tab=tb.dataset.tab;save();render()}});
 document.addEventListener('change',e=>{const el=e.target,t=T();
  if(el.tagName==='SELECT'&&el.dataset.act)return act(el);

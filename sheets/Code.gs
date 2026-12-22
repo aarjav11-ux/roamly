@@ -7,6 +7,8 @@
  *   Trips     – one row per trip (id, name, destination, start, days, updated, rev, data…)
  *   Expenses  – readable copy of every trip's expenses
  *   Itinerary – readable copy of every trip's planned places, notes and checklists
+ *   Settings  – B1 holds the trip PIN people type to log in (leave blank = no login needed)
+ *   Log       – who saved what, and when
  */
 const CHUNK = 45000; // a cell holds max 50,000 characters
 
@@ -17,6 +19,12 @@ function sheet_(name, header) {
   return sh;
 }
 const trips_ = () => sheet_('Trips', ['id', 'name', 'destination', 'start', 'days', 'updated', 'rev', 'data']);
+function pin_() {
+  const sh = sheet_('Settings', ['Trip PIN (people type this to log in)', '']);
+  if (!sh.getRange(1, 2).getValue()) sh.getRange(1, 2).setValue('1234');
+  return String(sh.getRange(1, 2).getValue()).trim();
+}
+const okPin_ = p => { const want = pin_(); return !want || String(p || '').trim() === want; };
 const json_ = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 
 function findRow_(sh, id) {
@@ -26,6 +34,7 @@ function findRow_(sh, id) {
 }
 
 function doGet(e) {
+  if (e.parameter.login) return json_(okPin_(e.parameter.pin) ? { ok: true } : { ok: false, error: 'bad_pin' });
   const id = e.parameter.id;
   if (!id) return json_({ ok: true, service: 'roamly' });
   const sh = trips_(), r = findRow_(sh, id);
@@ -39,6 +48,7 @@ function doPost(e) {
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     const body = JSON.parse(e.postData.contents), t = body.trip, sh = trips_();
+    if (!okPin_(body.pin)) return json_({ ok: false, error: 'bad_pin' });
     let r = findRow_(sh, t.id);
     const cur = r ? +sh.getRange(r, 7).getValue() : 0;
     if (body.base !== undefined && cur > body.base) {           // someone else saved first
@@ -52,6 +62,7 @@ function doPost(e) {
     sh.getRange(r, 8, 1, Math.max(1, sh.getLastColumn() - 7)).clearContent();
     sh.getRange(r, 1, 1, values.length).setValues([values]);
     writeReadable_(t);
+    sheet_('Log', ['when', 'who', 'trip', 'rev']).appendRow([new Date(), body.who || '', t.name, rev]);
     return json_({ ok: true, rev });
   } finally { lock.releaseLock(); }
 }
