@@ -95,6 +95,29 @@ async function overpassFood(k,lat,lng){const amen={breakfast:'cafe|bakery|restau
   return{name:g.name,lat:la,lng:ln,cuisine:(g.cuisine||g.amenity).replace(/_/g,' ').replace(/;/g,', '),hours:g.opening_hours||'',km,score}}).filter(x=>x.lat).sort((a,b)=>a.score-b.score).slice(0,6)}
 function dist(a,b){const r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 12742*Math.asin(Math.sqrt(h))}
 
+// ---------- near me ----------
+let HERE=null;
+function nowSuggest(t,me){const now=new Date(),out=[],H=now.getHours()+now.getMinutes()/60;
+ const di=Math.round((new Date(now.toDateString())-dayDate(t,0))/864e5),inTrip=di>=0&&di<t.days.length;
+ const all=t.days.flatMap((d,i)=>d.items.filter(x=>x.type==='place'&&x.lat!=null).map(x=>({...x,di:i,km:dist(me,x)})));
+ const near=[...all].sort((a,b)=>a.km-b.km);const close=near[0];
+ const gmaps=x=>`https://www.google.com/maps/dir/?api=1&origin=${me.lat},${me.lng}&destination=${x.lat},${x.lng}`;
+ const grab=x=>`grab://open?screenType=BOOKING&dropOffLatitude=${x.lat}&dropOffLongitude=${x.lng}&dropOffName=${enc(x.name)}`;
+ const km=k=>k<1?Math.round(k*1000)+' m':k.toFixed(1)+' km',ride=k=>k<1.2?`~${walkMin(k)} min walk`:`~${Math.max(5,Math.round(k/22*60)+5)} min by Grab`;
+ const go=x=>`<div class="links row" style="margin:2px 0 0"><a target="_blank" rel="noopener" href="${gmaps(x)}">🧭 Directions</a>${x.km>1.2?` · <a href="${grab(x)}">🚕 Grab</a>`:''}</div>`;
+ if(!inTrip)out.push(`<div>🗓️ ${di<0?`Trip starts in ${-di} day${di===-1?'':'s'}`:'The trip dates are over'} — showing the closest planned places.</div>`);
+ if(close&&close.km>50)out.push(`<div>🌏 You are ${km(close.km)} from the nearest planned place (${esc(close.name)}, ${fmt(dayDate(t,close.di),{weekday:'short',day:'numeric',month:'short'})}).</div>`);
+ else if(close&&close.km<0.3)out.push(`<div>✅ <b style="display:inline">You're at ${esc(close.name)}</b>${close.desc?' — '+esc(close.desc):''}${close.guide?guide(close.guide):''}</div>`);
+ if(inTrip){const d=t.days[di],mm=x=>{const[h,m]=(x.time||'99:99').split(':');return+h+m/60};
+  const next=d.items.filter(x=>x.type==='place'&&x.lat!=null&&x.time&&mm(x)>H-0.25&&x!==close).sort((a,b)=>mm(a)-mm(b))[0];
+  if(next){const k=dist(me,next),tm=k<1.2?walkMin(k):Math.max(5,Math.round(k/22*60)+5),leave=new Date(now);leave.setHours(0,Math.round(mm(next)*60)-tm-10,0,0);
+   const late=leave<now;out.push(`<div style="margin-top:8px">➡️ <b style="display:inline">Next: ${esc(next.name)}</b> at ${next.time} · ${km(k)}, ${ride(k)}<br>${late?'<b style="display:inline;color:#e03131">Leave now</b> — you are running late':`Leave by <b style="display:inline">${leave.toTimeString().slice(0,5)}</b>`}${next.desc?`<small style="display:block">${esc(next.desc)}</small>`:''}${go({...next,km:k})}${next.kind==='flight'&&next.guide?guide(next.guide):''}</div>`)}
+  else out.push(`<div style="margin-top:8px">🌙 Nothing else timed on today's plan.${di+1<t.days.length?` Tomorrow: ${esc(t.days[di+1].sub||'')}`:''}</div>`);
+  const meal=H<10.5?'breakfast':H<15?'lunch':H>=18?'dinner':'';const m=meal&&d.meals?.[meal];
+  if(meal)out.push(`<div style="margin-top:8px">🍽️ ${meal[0].toUpperCase()+meal.slice(1)} time.${m?` Planned: <b style="display:inline">${esc(m.name)}</b>${m.lat!=null?go({...m,km:dist(me,m)}):''}`:''}</div>`)}
+ const around=near.filter(x=>x.km<3&&x!==close).slice(0,4);
+ if(around.length)out.push(`<div style="margin-top:8px">📌 Planned places near you:${around.map(x=>`<div style="margin-left:6px">• ${esc(x.name)} — ${km(x.km)} <small>(${fmt(dayDate(t,x.di),{weekday:'short',day:'numeric'})}${x.time?' '+x.time:''})</small>${go(x)}</div>`).join('')}</div>`);
+ return out.join('')+`<div id="nearfood" style="margin-top:8px"><button class="ghost" data-act="nearfood">🥗 Show food places around me</button></div><small style="display:block;margin-top:6px">Location ±${Math.round(me.acc||0)} m · ${now.toTimeString().slice(0,5)}</small>`}
 // ---------- map ----------
 const map=L.map('map').setView([38.71,-9.15],12);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
@@ -142,12 +165,13 @@ function render(){const t=T();
  ${t.travelers.map(n=>`<span class="num" title="${esc(n)}" style="background:var(--hero)">${esc(n[0]||'?').toUpperCase()}</span>`).join('')}</div></div>
  <div class="tabs">${[['overview','Overview'],['itinerary','Itinerary'],['explore','Explore'],['budget','Budget'],['journal','Journal']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
  h+=({overview,itinerary,explore,budget,journal})[S.tab](t);
- side.innerHTML=h;drawMap();if(S.tab==='explore')loadExplore(t)}
+ side.innerHTML=h;drawMap();if(HERE&&S.tab==='overview'){const n=document.getElementById('near');if(n)n.innerHTML=nowSuggest(t,HERE)}if(S.tab==='explore')loadExplore(t)}
 
 function searchBox(target,ph){return`<div class="row"><input class="grow" data-q="${target}" placeholder="${ph}"><button data-act="search" data-target="${target}">Search</button></div><div class="results" id="res-${target}"></div>`}
 function reacts(it){return`<span class="react row">${REACT.map(e=>`<button data-act="react" data-id="${it.id}" data-e="${e}" class="${it.react?.[e]?'on':''}">${e}</button>`).join('')}</span>`}
 
 function overview(t){const st=steps(t),done=st.filter(s=>s[2]).length,lvl=done<4?'Beginner':done<8?'Proficient':'Expert';let h='';
+ h+=`<div class="card" style="border-left:4px solid var(--acc)"><div class="row"><b style="display:inline">📍 Near me now</b><span class="grow"></span><button data-act="nearme">${HERE?'↻ Refresh':'Use my location'}</button></div><div id="near" class="mute" style="margin-top:6px">${HERE?'':'Tap to see what to do next from where you are: next stop, when to leave, nearby food and arrival tips.'}</div></div>`;
  if(!t.hideSteps)h+=`<div class="card"><div class="row"><span>Roamly level: <b style="display:inline;color:var(--acc)">${lvl}</b></span><span class="grow"></span><span class="mute">${done} of 12</span></div><div class="bar" style="margin:8px 0 10px"><i style="width:${done/12*100}%"></i></div>
  <div class="steps">${st.filter((s,i)=>!t.skipped.includes(i)).map(s=>{const i=st.indexOf(s);return`<div class="step ${s[2]?'done':''}"><b>${s[2]?'✓ ':''}${s[0]}</b><div class="mute">${s[1]}</div><div class="row" style="margin-top:6px"><button class="ghost" data-act="skip" data-i="${i}">Skip</button><span class="grow"></span>${s[2]?'':`<button class="ghost" style="color:var(--acc)" data-act="go" data-to="${s[3]}">Start</button>`}</div></div>`}).join('')}</div>
  <button class="ghost" data-act="hidesteps">Hide steps</button></div>`;
@@ -291,6 +315,12 @@ async function joinTrip(j){const {u,id}=JSON.parse(new TextDecoder().decode(unb6
 // ---------- actions ----------
 const addPlace=(t,target,p)=>{p={id:uid(),type:'place',time:'',note:'',...p};if(target==='saved')t.saved.push(p);else t.days[+target.replace('day','')].items.push(p)};
 const A={
+ nearme:(t)=>{const el=document.getElementById('near');if(!navigator.geolocation){el.textContent='This browser cannot share location.';return'async'}
+  el.textContent='Finding you…';navigator.geolocation.getCurrentPosition(p=>{HERE={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};render()},
+  e=>{el.innerHTML=e.code===1?'Location is blocked. On iPhone: Settings → Privacy → Location Services → Safari Websites → While Using. On Android: tap the lock icon in the address bar → Permissions → Location.':'Could not get your location ('+esc(e.message)+'). Try again outdoors or turn on GPS.'},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});return'async'},
+ nearfood:async(t)=>{const el=document.getElementById('nearfood'),H=new Date().getHours(),k=H<10.5?'breakfast':H<15?'lunch':'dinner';el.textContent='Looking for food nearby…';
+  try{const r=await overpassFood(k,HERE.lat,HERE.lng);el.innerHTML=r.length?'🥗 Food near you (ask “Tôi ăn chay” for veg):'+r.map(x=>`<div style="margin-left:6px">• <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${HERE.lat},${HERE.lng}&destination=${x.lat},${x.lng}">${esc(x.name)}</a> — ${x.km<1?Math.round(x.km*1000)+' m':x.km.toFixed(1)+' km'} <small>${esc(x.cuisine)}</small></div>`).join(''):'No food places found within 1.2 km.'}
+  catch(e){el.textContent='Food lookup is busy, try again in a minute.'}return'async'},
  share:t=>shareModal(t),settings:t=>settingsModal(t),collab:t=>collabModal(t),
  testsync:async()=>{const u=document.getElementById('c-url').value.trim(),o=document.getElementById('c-test');o.textContent='Testing…';
   try{const r=await fetch(u).then(r=>r.json());o.textContent=r.service==='roamly'?'✓ Connected':'✗ Not a Roamly script'}catch(e){o.textContent='✗ Could not reach it. Check the URL and that access is “Anyone”.'}return'async'},
