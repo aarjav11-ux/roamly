@@ -224,7 +224,7 @@ async function loadHosted(){let changed=false,name='',synced=false;
   const n=migrate(b.trip);n.id=id;n.hostedVer=b.ver;if(b.sync){n.sync=true;n.rev=0}
   if(i>=0)S.trips[i]=n;else{S.trips.push(n);S.cur=id;S.tab='overview'}changed=true;name=n.name;if(b.sync)dirty=true}catch(e){console.warn('hosted trip',f,e)}}
  if(changed){save(false);render();flash('“'+name+'” is loaded and up to date.')}acct();
- if(synced&&!S.user&&T().sync)loginModal();else if(dirty&&S.user)schedulePush()}
+ if(synced&&!S.user&&T().sync)acct();else if(dirty&&S.user)schedulePush()}
 // ---------- near me ----------
 let HERE=null;
 let NOWAT=null;
