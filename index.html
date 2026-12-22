@@ -407,6 +407,24 @@ const DFLIB={
 // Indian customs allowance for returning residents (summary)
 const IN_ALLOW=[['Goods','About ₹50,000 of goods per adult, duty free (not for infants)'],['Alcohol','Up to 2 litres of alcohol or wine per adult'],['Cigarettes','Up to 100 cigarettes or 25 cigars'],['Gold','Separate limits for gold jewellery depending on stay abroad'],['Cash','Declare foreign cash over US$5,000, or over US$10,000 in total']];
 function tripAirports(t){const seen=[];(t.res||[]).filter(r=>r.type==='Flight').sort((a,b)=>(a.when||'')<(b.when||'')?-1:1).forEach(r=>{(r.title.match(/\b[A-Z]{3}\b/g)||[]).forEach(c=>{if(AIRPORTS[c]&&!seen.includes(c))seen.push(c)})});return seen}
+// Put duty-free list items into the itinerary at the right airport: before leaving a country, or after landing home.
+function dfStops(t,c,home){const out=[],me=S.me&&t.travelers.includes(S.me)?S.me:'',t0=dayDate(t,0);
+ (t.res||[]).filter(r=>r.type==='Flight'&&r.when).forEach(r=>{if(me&&r.who&&!r.who.toLowerCase().includes(me.toLowerCase())&&!/all|everyone|group of/i.test(r.who))return;
+  const codes=(r.title.match(/\b[A-Z]{3}\b/g)||[]).filter(x=>AIRPORTS[x]),di=Math.round((new Date(r.when.slice(0,10)+'T00:00')-t0)/864e5);if(di<0||di>=t.days.length)return;
+  for(let i=0;i<codes.length-1;i++){const a=AIRPORTS[codes[i]][1],b=AIRPORTS[codes[i+1]][1];
+   if(c===home&&b===home&&a!==home)out.push({di,ap:codes[i+1],arrive:true,time:r.when.slice(11,16),flight:(r.flights||[]).at(-1)||''});
+   else if(c!==home&&a===c&&b!==c)out.push({di,ap:codes[i],arrive:false,time:r.when.slice(11,16),flight:(r.flights||[])[i]||(r.flights||[])[0]||''})}});
+ return out}
+function syncDF(t){const home=(t.home||'India')==='India'?'IN':'',done={};
+ t.days.forEach(d=>d.items.forEach(it=>{if(it.dfKey)(it.items||[]).forEach(x=>{if(x.dfId)done[x.dfId]=x.done})}));
+ (t.dflist||[]).forEach(x=>{if(done[x.id]!==undefined)x.bought=done[x.id]});
+ t.days.forEach(d=>d.items=d.items.filter(it=>!it.dfKey));
+ const ap=tripAirports(t),exitC=[...new Set(ap.map(c=>AIRPORTS[c][1]))].filter(c=>c!==home).at(-1),groups={};
+ (t.dflist||[]).forEach(x=>{const c=Object.keys(DFLIB).find(k=>DFLIB[k].name===x.where)||exitC;if(!c)return;
+  for(const st of dfStops(t,c,home)){const k=`${st.ap}-${st.di}-${st.arrive?'in':'out'}`;(groups[k]??={st,items:[]}).items.push(x)}});
+ for(const[k,{st,items}]of Object.entries(groups)){const d=t.days[st.di],it={id:'df-'+k,type:'check',dfKey:k,title:`🛍️ Duty free ${st.arrive?'after landing at':'at'} ${st.ap}${st.flight&&!st.arrive?' before '+st.flight:''}`,items:items.map(x=>({id:'dfi-'+x.id+'-'+k,dfId:x.id,t:x.t,done:!!x.bought}))};
+  const fi=d.items.findIndex(i=>i.kind==='flight'&&(i.time===st.time||(st.flight&&(i.flight===st.flight||(i.name||'').includes(st.flight)))));
+  if(fi<0)d.items.push(it);else d.items.splice(st.arrive?fi+1:fi,0,it)}}
 function dutyfree(t){t.dflist??=[];const ap=tripAirports(t),home=t.home||'India',homeCode=home==='India'?'IN':'';
  const countries=[...new Set(ap.map(c=>AIRPORTS[c][1]))].filter(c=>DFLIB[c]&&c!==homeCode);
  if(!countries.length)countries.push(...Object.keys(DFLIB).filter(k=>new RegExp(DFLIB[k].name.split(' ')[0],'i').test(t.dest)));
@@ -722,9 +740,9 @@ const A={
  prepreset:t=>{if(!confirm('Untick every item in every checklist?'))return'skip';t.sections.forEach(s=>s.items.forEach(x=>x.done=false))},
  pf:(t,el)=>{S.pf=el.dataset.k},
  dff:(t,el)=>{S.dff=el.dataset.k},
- dfwant:(t,el)=>{const L=DFLIB[el.dataset.c],it=L.items.find(i=>i[1]===el.dataset.n);t.dflist??=[];t.dflist.push({id:uid(),t:el.dataset.n,e:it?.[0],where:L.name})},
- dfadd:t=>{const v=document.getElementById('df-new').value.trim();if(!v)return'skip';t.dflist??=[];t.dflist.push({id:uid(),t:v,e:'🛍️'})},
- dfdel:(t,el)=>{t.dflist=t.dflist.filter(x=>x.id!==el.dataset.id)},
+ dfwant:(t,el)=>{const L=DFLIB[el.dataset.c],it=L.items.find(i=>i[1]===el.dataset.n);t.dflist??=[];t.dflist.push({id:uid(),t:el.dataset.n,e:it?.[0],where:L.name});syncDF(t)},
+ dfadd:t=>{const v=document.getElementById('df-new').value.trim();if(!v)return'skip';t.dflist??=[];t.dflist.push({id:uid(),t:v,e:'🛍️'});syncDF(t)},
+ dfdel:(t,el)=>{t.dflist=t.dflist.filter(x=>x.id!==el.dataset.id);syncDF(t)},
  editform:(t,el)=>{formModal(t,(t.forms||[]).find(f=>f.id===el.dataset.id));return'skip'},
  delform:(t,el)=>{if(!confirm('Delete this form?'))return'skip';t.forms=t.forms.filter(f=>f.id!==el.dataset.id);M.hidden=true},
  formdone:(t,el)=>{const f=t.forms.find(x=>x.id===el.dataset.id);if(!f)return'skip';f.done??={};f.done[el.dataset.n]=!f.done[el.dataset.n]},
@@ -817,7 +835,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='lg-em
 document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb){S.tab=tb.dataset.tab;save();render()}});
 document.addEventListener('change',e=>{const el=e.target,t=T();
  if(el.tagName==='SELECT'&&el.dataset.act)return act(el);
- if(el.dataset.f){const o=get(el.dataset.id);if(!o)return;o[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;save();if(el.type==='checkbox'||el.dataset.f==='sub')render();return}
+ if(el.dataset.f){const o=get(el.dataset.id);if(!o)return;o[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;if(el.dataset.f==='done'&&o.dfId){const x=(t.dflist||[]).find(y=>y.id===o.dfId);if(x)x.bought=o.done;t.days.forEach(d=>d.items.forEach(i=>(i.items||[]).forEach(z=>{if(z.dfId===o.dfId)z.done=o.done})))}if(el.dataset.f==='bought')t.days.forEach(d=>d.items.forEach(i=>(i.items||[]).forEach(z=>{if(z.dfId===o.id)z.done=o.bought})));save();if(el.type==='checkbox'||el.dataset.f==='sub')render();return}
  if(el.dataset.tf){t[el.dataset.tf]=el.value;save();render()}});
 let typeT;document.addEventListener('input',e=>{const el=e.target,t=T();
  if(el.dataset.q){clearTimeout(typeT);const v=el.value.trim();if(v.length<3){document.getElementById('res-'+el.dataset.q).innerHTML='';return}
