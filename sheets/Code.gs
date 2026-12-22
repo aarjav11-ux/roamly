@@ -7,7 +7,7 @@
  *   Trips     – one row per trip (id, name, destination, start, days, updated, rev, data…)
  *   Expenses  – readable copy of every trip's expenses
  *   Itinerary – readable copy of every trip's planned places, notes and checklists
- *   Settings  – B1 holds the trip PIN people type to log in (leave blank = no login needed)
+ *   Settings  – B1: emails allowed to log in (comma-separated). Login is by a 6-digit code sent to that email.
  *   Log       – who saved what, and when
  */
 const CHUNK = 45000; // a cell holds max 50,000 characters
@@ -19,12 +19,43 @@ function sheet_(name, header) {
   return sh;
 }
 const trips_ = () => sheet_('Trips', ['id', 'name', 'destination', 'start', 'days', 'updated', 'rev', 'data']);
-function pin_() {
-  const sh = sheet_('Settings', ['Trip PIN (people type this to log in)', '']);
-  if (!sh.getRange(1, 2).getValue()) sh.getRange(1, 2).setValue('1234');
-  return String(sh.getRange(1, 2).getValue()).trim();
+function settings_() { return sheet_('Settings', ['Emails allowed to log in (comma-separated)', '']); }
+function allowed_(email) {
+  const list = String(settings_().getRange(1, 2).getValue() || '').toLowerCase().split(/[,\s]+/).filter(Boolean);
+  return list.includes(String(email || '').trim().toLowerCase());
 }
-const okPin_ = p => { const want = pin_(); return !want || String(p || '').trim() === want; };
+// Sessions live 30 days in script properties: token -> {email, exp}
+function session_(token) {
+  if (!token) return null;
+  const raw = PropertiesService.getScriptProperties().getProperty('s_' + token);
+  if (!raw) return null;
+  const s = JSON.parse(raw);
+  if (s.exp < Date.now() || !allowed_(s.email)) return null;
+  return s;
+}
+function requestCode_(email) {
+  email = String(email || '').trim().toLowerCase();
+  if (!allowed_(email)) return { ok: true };            // don't reveal who is allowed
+  const c = CacheService.getScriptCache(), k = 'otp_' + email;
+  if (c.get(k + '_sent')) return { ok: false, error: 'wait' };
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  c.put(k, JSON.stringify({ code, tries: 0 }), 600); c.put(k + '_sent', '1', 45);
+  MailApp.sendEmail(email, 'Your Roamly login code: ' + code,
+    'Your Roamly login code is ' + code + '.\n\nIt expires in 10 minutes. If you did not ask for it, ignore this email.');
+  return { ok: true };
+}
+function verifyCode_(email, code) {
+  email = String(email || '').trim().toLowerCase();
+  const c = CacheService.getScriptCache(), k = 'otp_' + email, raw = c.get(k);
+  if (!raw || !allowed_(email)) return { ok: false, error: 'expired' };
+  const o = JSON.parse(raw);
+  if (o.tries >= 5) { c.remove(k); return { ok: false, error: 'expired' }; }
+  if (String(code).trim() !== o.code) { o.tries++; c.put(k, JSON.stringify(o), 600); return { ok: false, error: 'bad_code' }; }
+  c.remove(k);
+  const token = Utilities.getUuid() + Utilities.getUuid().slice(0, 8);
+  PropertiesService.getScriptProperties().setProperty('s_' + token, JSON.stringify({ email, exp: Date.now() + 30 * 864e5 }));
+  return { ok: true, token, email };
+}
 const json_ = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 
 function findRow_(sh, id) {
@@ -34,7 +65,10 @@ function findRow_(sh, id) {
 }
 
 function doGet(e) {
-  if (e.parameter.login) return json_(okPin_(e.parameter.pin) ? { ok: true } : { ok: false, error: 'bad_pin' });
+  const p = e.parameter;
+  if (p.otp === 'request') return json_(requestCode_(p.email));
+  if (p.otp === 'verify') return json_(verifyCode_(p.email, p.code));
+  if (p.whoami) { const s = session_(p.token); return json_(s ? { ok: true, email: s.email } : { ok: false, error: 'bad_token' }); }
   const id = e.parameter.id;
   if (!id) return json_({ ok: true, service: 'roamly' });
   const sh = trips_(), r = findRow_(sh, id);
@@ -48,7 +82,8 @@ function doPost(e) {
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     const body = JSON.parse(e.postData.contents), t = body.trip, sh = trips_();
-    if (!okPin_(body.pin)) return json_({ ok: false, error: 'bad_pin' });
+    const who = session_(body.token);
+    if (!who) return json_({ ok: false, error: 'bad_token' });
     let r = findRow_(sh, t.id);
     const cur = r ? +sh.getRange(r, 7).getValue() : 0;
     if (body.base !== undefined && cur > body.base) {           // someone else saved first
@@ -62,7 +97,7 @@ function doPost(e) {
     sh.getRange(r, 8, 1, Math.max(1, sh.getLastColumn() - 7)).clearContent();
     sh.getRange(r, 1, 1, values.length).setValues([values]);
     writeReadable_(t);
-    sheet_('Log', ['when', 'who', 'trip', 'rev']).appendRow([new Date(), body.who || '', t.name, rev]);
+    sheet_('Log', ['when', 'who', 'trip', 'rev']).appendRow([new Date(), who.email, t.name, rev]);
     return json_({ ok: true, rev });
   } finally { lock.releaseLock(); }
 }

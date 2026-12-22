@@ -403,12 +403,16 @@ async function shareModal(t){t.shared=true;save();const url=location.origin+loca
  modal(`<h3>Share this trip</h3><p class="mute">Send this link to friends. When they open it, they get their own copy of the trip. Changes made after that won't sync between you.</p><textarea id="shareUrl" rows="4" readonly>${esc(url)}</textarea>
  <div class="row" style="margin-top:8px"><button data-act="copy">Copy link</button><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Check out my trip plan: '+url)}"><button class="pill">WhatsApp</button></a><button class="ghost" data-act="close">Close</button></div>`)}
 
-// ---------- login (name + trip PIN kept in the Google Sheet) ----------
-function loginModal(err){if(!S.syncUrl)return;modal(`<h3>👋 Log in to save your changes</h3><p class="mute">Edits are saved to the trip's Google Sheet, so they're there next time on any device. Ask the trip owner for the PIN.</p>
- <label class="f">Your name<input id="lg-name" autocomplete="name" value="${esc(S.user?.name||'')}" placeholder="e.g. Aarjav"></label>
- <label class="f">Trip PIN<input id="lg-pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN"></label>${err?`<p style="color:#c92a2a">${esc(err)}</p>`:''}
- <div class="row" style="margin-top:10px"><button data-act="login">Log in</button><button class="ghost" data-act="close">Just look around</button></div>`);setTimeout(()=>document.getElementById('lg-name')?.focus(),50)}
-function acct(){const b=document.getElementById('acct');if(!b)return;b.hidden=!S.syncUrl;b.textContent=S.user?'👤 '+S.user.name:'🔑 Log in'}
+// ---------- login (email + one-time code sent by the Google Sheet) ----------
+let otpEmail='';
+function loginModal(err,step){if(!S.syncUrl)return;const code=step==='code';
+ modal(`<h3>🔐 Log in to save your changes</h3><p class="mute">${code?`We emailed a 6-digit code to <b style="display:inline">${esc(otpEmail)}</b>. It expires in 10 minutes.`:'Enter your email. We’ll send you a 6-digit code. Only invited emails can log in.'}</p>
+ ${code?`<label class="f">Code<input id="lg-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></label>`:`<label class="f">Email<input id="lg-email" type="email" autocomplete="email" value="${esc(otpEmail)}" placeholder="you@gmail.com"></label>`}
+ ${err?`<p style="color:#c92a2a">${esc(err)}</p>`:''}
+ <div class="row" style="margin-top:10px">${code?`<button data-act="otpverify">Log in</button><button class="ghost" data-act="otpback">Use another email</button>`:`<button data-act="otpsend">Send code</button><button class="ghost" data-act="close">Just look around</button>`}</div>`);
+ setTimeout(()=>document.getElementById(code?'lg-code':'lg-email')?.focus(),50)}
+if(S.user&&!S.user.token)S.user=null;
+function acct(){const b=document.getElementById('acct');if(!b)return;b.hidden=!S.syncUrl;b.textContent=S.user?'👤 '+(S.user.email||S.user.name).split('@')[0]:'🔑 Log in'}
 // ---------- Google Sheets sync ----------
 const syncEl=document.getElementById('sync');let pushT,pushing=false,dirty=false;
 const setSync=s=>syncEl.textContent=T().sync?s:'';
@@ -419,8 +423,8 @@ function adopt(t,remote,rev){const keep={id:t.id,sync:true,rev,sort:t.sort,showB
 let askedLogin=false;
 function schedulePush(){const t=T();if(!t?.sync||!S.syncUrl)return;if(!S.user){dirty=true;setSync('🔑 Log in to save');if(!askedLogin){askedLogin=true;loginModal()}return}dirty=true;setSync('Saving…');clearTimeout(pushT);pushT=setTimeout(push,1200)}
 async function push(){const t=T();if(!t.sync||pushing)return;pushing=true;dirty=false;
- try{const r=await fetch(S.syncUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({trip:wire(t),base:t.rev||0,pin:S.user?.pin||'',who:S.user?.name||''})}).then(r=>r.json());
-  if(r.error==='bad_pin'){S.user=null;save(false);acct();setSync('🔑 Log in to save');pushing=false;dirty=true;loginModal('Log in again — the PIN was not accepted.');return}
+ try{const r=await fetch(S.syncUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({trip:wire(t),base:t.rev||0,token:S.user?.token||''})}).then(r=>r.json());
+  if(r.error==='bad_token'||r.error==='bad_pin'){S.user=null;save(false);acct();setSync('🔑 Log in to save');pushing=false;dirty=true;loginModal('Your login expired. Please log in again.');return}
   if(r.ok){t.rev=r.rev;setSync('☁ Saved to Sheets')}else if(r.conflict){adopt(t,r.trip,r.rev);flash('A tripmate changed this trip at the same time. Showing their latest version — please redo your last edit.');render()}
   save(false)}catch(e){setSync('⚠ Offline – will retry');dirty=true;setTimeout(push,8000)}pushing=false;if(dirty)schedulePush()}
 async function pull(){const t=T();if(!t?.sync||!S.syncUrl||pushing||dirty)return;
@@ -443,10 +447,16 @@ async function joinTrip(j){const {u,id}=JSON.parse(new TextDecoder().decode(unb6
 // ---------- actions ----------
 const addPlace=(t,target,p)=>{p={id:uid(),type:'place',time:'',note:'',...p};if(target==='saved')t.saved.push(p);else t.days[+target.replace('day','')].items.push(p)};
 const A={
- login:async()=>{const name=document.getElementById('lg-name').value.trim(),pin=document.getElementById('lg-pin').value.trim();if(!name){loginModal('Please enter your name.');return'async'}
-  try{const r=await fetch(S.syncUrl+'?login=1&pin='+encodeURIComponent(pin)).then(r=>r.json());if(!r.ok){loginModal('Wrong PIN. Try again.');return'async'}}catch(e){loginModal('Could not reach the Google Sheet. Check your internet.');return'async'}
-  S.user={name,pin};M.hidden=true;save(false);acct();flash('Logged in as '+name+'. Your changes now save to the Google Sheet.');if(dirty||T().sync)schedulePush();return'async'},
- account:()=>{if(!S.user)return loginModal(),'skip';modal(`<h3>👤 ${esc(S.user.name)}</h3><p class="mute">Your changes save to the Google Sheet.</p><div class="row"><button data-act="logout">Log out</button><button class="ghost" data-act="close">Close</button></div>`);return'skip'},
+ otpsend:async()=>{const e=(document.getElementById('lg-email').value||'').trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(e)){loginModal('Enter a valid email.');return'async'}otpEmail=e;
+  try{const r=await fetch(S.syncUrl+'?otp=request&email='+encodeURIComponent(e)).then(r=>r.json());if(!r.ok&&r.error==='wait'){loginModal('A code was just sent. Check your inbox (and spam), or wait a minute.','code');return'async'}}catch(x){loginModal('Could not reach the Google Sheet. Check your internet.');return'async'}
+  loginModal('','code');return'async'},
+ otpback:()=>{loginModal();return'skip'},
+ otpverify:async()=>{const c=(document.getElementById('lg-code').value||'').trim();
+  try{const r=await fetch(S.syncUrl+'?otp=verify&email='+encodeURIComponent(otpEmail)+'&code='+encodeURIComponent(c)).then(r=>r.json());
+   if(!r.ok){loginModal(r.error==='bad_code'?'That code is not right. Try again.':'This code expired or this email is not invited. Ask for a new code.',r.error==='bad_code'?'code':'');return'async'}
+   S.user={email:r.email,token:r.token,name:r.email};M.hidden=true;save(false);acct();flash('Logged in as '+r.email+'. Your changes now save to the Google Sheet.');if(dirty)schedulePush()}
+  catch(x){loginModal('Could not reach the Google Sheet. Check your internet.','code')}return'async'},
+ account:()=>{if(!S.user)return loginModal(),'skip';modal(`<h3>👤 ${esc(S.user.name)}</h3><p class="mute">Logged in as ${esc(S.user.email||S.user.name)}. Your changes save to the Google Sheet.</p><div class="row"><button data-act="logout">Log out</button><button class="ghost" data-act="close">Close</button></div>`);return'skip'},
  logout:()=>{S.user=null;M.hidden=true;save(false);acct();flash('Logged out. You can still look around; log in to save changes.');return'async'},
  ivmode:(t,el)=>{S.iv=el.dataset.m},
  placepage:(t,el)=>{const b=document.getElementById('mbody');b.className='card wide';b.innerHTML=placePage(t,el.dataset.id);M.hidden=false;M.scrollTop=0;return'skip'},
@@ -533,7 +543,7 @@ let ft;function flash(m){const b=document.getElementById('banner');b.textContent
 async function act(el,ev){const a=el.dataset.act;if(!A[a])return;ev&&ev.preventDefault?.();const r=await A[a](T(),el);if(r==='skip'||r==='async')return;save();render()}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.tagName==='SELECT')return;if(el.tagName==='A')e.preventDefault();act(el,e);
  const tb=e.target.closest('[data-tab]');});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='lg-pin'||e.target.id==='lg-name'))A.login()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='lg-email')A.otpsend();if(e.key==='Enter'&&e.target.id==='lg-code')A.otpverify()});
 document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb){S.tab=tb.dataset.tab;save();render()}});
 document.addEventListener('change',e=>{const el=e.target,t=T();
  if(el.tagName==='SELECT'&&el.dataset.act)return act(el);
