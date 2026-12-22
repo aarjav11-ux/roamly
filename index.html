@@ -195,6 +195,13 @@ function guidePage(t,id){const p=(t.pages||[]).find(x=>x.id===id);if(!p)return''
  <div class="g2">${(p.boxes||[]).map(b=>`<div class="gcard" style="${b.tone?`background:color-mix(in srgb,${b.tone} 8%,var(--card));border-color:color-mix(in srgb,${b.tone} 35%,transparent)`:''}"><h3 ${b.tone?`style="color:${b.tone}"`:''}>${esc(b.h)}</h3><ul>${b.items.map(x=>`<li>${rich(x)}</li>`).join('')}</ul></div>`).join('')}</div></div>`}
 function guides(t){const P=t.pages||[];if(!P.length)return'<div class="gcard"><p class="mute">No guide pages in this trip yet.</p></div>';const grp={};P.forEach(p=>(grp[p.group||'Guides']??=[]).push(p));
  return Object.entries(grp).map(([g,ps])=>`<h2>${esc(g)}</h2><div class="g2">${ps.map(p=>`<a href="#" class="gcard" style="display:block;text-decoration:none;color:inherit;border-left:4px solid ${p.color||'#134e4a'};margin:0" data-act="gpage" data-id="${p.id}"><small class="cap" style="color:${p.color||'#134e4a'}">${esc(p.kicker||'')}${p.day!=null?' · '+fmt(dayDate(t,p.day),{day:'numeric',month:'short'}):''}</small><b>${esc(p.title)}</b><div class="mute" style="font-size:13px">${esc(p.blurb||p.sub||'')}</div></a>`).join('')}</div>`).join('<div style="height:8px"></div>')}
+// ---------- trips hosted in the repo (trips/*.json) ----------
+const HOSTED=['trips/vietnam-26.json'];
+async function loadHosted(){let changed=false,name='';
+ for(const f of HOSTED){try{const r=await fetch(f+'?v='+Date.now());if(!r.ok)continue;const b=await r.json(),id='hosted-'+f.replace(/\W/g,'');
+  const i=S.trips.findIndex(x=>x.id===id);if(i>=0&&S.trips[i].hostedVer===b.ver)continue;
+  const t=migrate(b.trip);t.id=id;t.hostedVer=b.ver;if(i>=0)S.trips[i]=t;else{S.trips.push(t);S.cur=id;S.tab='overview'}changed=true;name=t.name}catch(e){console.warn('hosted trip',f,e)}}
+ if(changed){save(false);render();flash('“'+name+'” is loaded and up to date.')}}
 // ---------- near me ----------
 let HERE=null;
 function nowSuggest(t,me){const now=new Date(),out=[],H=now.getHours()+now.getMinutes()/60;
@@ -527,7 +534,7 @@ document.getElementById('newTrip').onclick=()=>{modal(`<h3>Plan a new trip</h3><
   S.trips.push(t);S.cur=t.id;S.tab='overview';M.hidden=true;save();render();nomi(d).then(r=>{if(r[0]){t.center=[+r[0].lat,+r[0].lon];save();drawMap()}}).catch(()=>{})}};
 (async()=>{const jn=location.hash.match(/^#join=(.+)$/);if(jn){try{await joinTrip(jn[1])}catch(e){flash('Could not open the shared trip: '+e.message)}history.replaceState(null,'',location.pathname)}
  const m=location.hash.match(/^#trip=(.+)$/);if(m){try{const t=migrate(await decodeTrip(m[1]));t.id=uid();S.trips.push(t);S.cur=t.id;S.tab='overview';save();
- flash(`"${t.name}" was shared with you. A copy has been added to your trips.`)}catch(e){console.error(e)}history.replaceState(null,'',location.pathname)}render()})();
+ flash(`"${t.name}" was shared with you. A copy has been added to your trips.`)}catch(e){console.error(e)}history.replaceState(null,'',location.pathname)}render();loadHosted()})();
 }
 </script>
 </body>
