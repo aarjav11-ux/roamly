@@ -121,6 +121,9 @@ function dist(a,b){const r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng),
 // ---------- guide-book views (PDF style) ----------
 const KC={food:'#e8590c',stay:'#8e44ad',sight:'#0c8a6e',flight:'#1c7ed6',move:'#868e96'};
 const CITYPAL=['#e08a1e','#c98a2a','#134e4a','#2f7d6b','#1f9e89','#5a4fcf','#c2410c','#0e7490','#9d174d'];
+const KW={flight:/\b(fly|flight|airport|depart|✈)/i,stay:/\b(hotel|resort|hostel|check-?in|check-?out|stay|villa|inn|airbnb|lodge)\b/i,food:/\b(lunch|dinner|breakfast|brunch|café|cafe|coffee|restaurant|bar|food|eat|bistro|pho|street food|bakery|market food)\b/i,move:/\b(transfer|cab|taxi|grab|uber|train|bus|ferry|drive|→ ?\w+ (by|via))\b/i};
+function guessKind(n){for(const k of['flight','stay','food','move'])if(KW[k].test(n||''))return k;return'sight'}
+function fillTrip(t){(t.days||[]).forEach(d=>(d.items||[]).forEach(i=>{if(i.type!=='place')return;i.kind??=guessKind(i.name);if(!i.city&&t.dest)i.city=t.dest.split(/[,·]/)[0].trim()}))}
 function cityOf(d){const c={};d.items.forEach(i=>{if(i.city)c[i.city]=(c[i.city]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||''}
 function cityColors(t){const m={};let k=0;t.days.forEach(d=>{const c=cityOf(d);if(c&&!m[c])m[c]=CITYPAL[k++%CITYPAL.length]});(t.groups||[]).forEach(g=>(g.where||[]).forEach(w=>{if(w&&!m[w]){const wl=w.toLowerCase().replace('saigon','ho chi minh'),hit=Object.keys(m).find(c=>wl.includes(c.toLowerCase().split(' ')[0]));m[w]=hit?m[hit]:CITYPAL[k++%CITYPAL.length]}}));return m}
 const short=s=>String(s||'').replace(/\s*[—(·].*$/,'').replace(/^(Fly|Grab|Cab)\s+/,'').split(' ').slice(0,3).join(' ');
@@ -273,7 +276,7 @@ function steps(t){const all=t.days.flatMap(d=>d.items);return[
 
 // ---------- render ----------
 const side=document.getElementById('side');
-function render(){const t=T();
+function render(){const t=T();if(t)fillTrip(t);
  document.getElementById('tripSel').innerHTML=S.trips.map(x=>`<option value="${x.id}" ${x.id===t.id?'selected':''}>${esc(x.name)}</option>`).join('');
  const end=dayDate(t,t.days.length-1);
  let h=guideHero(t)+`<div class="card"><input data-tf="name" value="${esc(t.name)}" style="width:100%;font-size:22px;font-weight:700;border:0;background:none;padding:0">
@@ -560,11 +563,11 @@ let drag;side.addEventListener('dragstart',e=>{const el=e.target.closest('[data-
 side.addEventListener('dragover',e=>{if(e.target.closest('.day'))e.preventDefault()});
 side.addEventListener('drop',e=>{const day=e.target.closest('.day');if(!day||!drag)return;e.preventDefault();const t=T(),r=locate(t,drag),it=r[0].splice(r[1],1)[0],dst=t.days[+day.dataset.day].items,over=e.target.closest('[data-pid]');
  let at=dst.length;if(over){const j=dst.findIndex(x=>x.id===over.dataset.pid);if(j>-1)at=j}dst.splice(at,0,it);drag=null;save();render()});
-document.getElementById('tripSel').onchange=e=>{S.cur=e.target.value;save();render()};
+document.getElementById('tripSel').onchange=e=>{S.cur=e.target.value;S.iv='guide';save();render()};
 document.getElementById('newTrip').onclick=()=>{modal(`<h3>Plan a new trip</h3><label class="f">Where to?<input id="n-dest" placeholder="e.g. Vietnam"></label><div class="row"><label class="f grow">Start date<input type="date" id="n-start" value="${ymd(new Date())}"></label><label class="f grow">Days<input type="number" id="n-days" value="5" min="1" max="60"></label></div>
  <div class="row" style="margin-top:10px"><button id="n-go">Start planning</button><button class="ghost" data-act="close">Cancel</button></div>`);
  document.getElementById('n-go').onclick=()=>{const d=document.getElementById('n-dest').value.trim();if(!d)return;const t=mkTrip('Trip to '+d,d,document.getElementById('n-start').value,Math.max(1,+document.getElementById('n-days').value||3));
-  S.trips.push(t);S.cur=t.id;S.tab='overview';M.hidden=true;save();render();nomi(d).then(r=>{if(r[0]){t.center=[+r[0].lat,+r[0].lon];save();drawMap()}}).catch(()=>{})}};
+  S.trips.push(t);S.cur=t.id;S.tab='overview';S.iv='guide';M.hidden=true;save();render();nomi(d).then(r=>{if(r[0]){t.center=[+r[0].lat,+r[0].lon];save();drawMap()}}).catch(()=>{})}};
 (async()=>{const jn=location.hash.match(/^#join=(.+)$/);if(jn){try{await joinTrip(jn[1])}catch(e){flash('Could not open the shared trip: '+e.message)}history.replaceState(null,'',location.pathname)}
  const m=location.hash.match(/^#trip=(.+)$/);if(m){try{const t=migrate(await decodeTrip(m[1]));t.id=uid();S.trips.push(t);S.cur=t.id;S.tab='overview';save();
  flash(`"${t.name}" was shared with you. A copy has been added to your trips.`)}catch(e){console.error(e)}history.replaceState(null,'',location.pathname)}render();loadHosted()})();
