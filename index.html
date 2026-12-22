@@ -328,7 +328,7 @@ function parseGmaps(u){let url;try{url=new URL(u)}catch(e){return null}if(!/goog
 async function fromGmaps(u){let g=parseGmaps(u);if(!g)return null;
  if(g.short){if(!S.syncUrl)throw new Error('short');const r=await fetch(S.syncUrl+'?resolve='+encodeURIComponent(u)).then(r=>r.json());if(!r.ok||!r.url)throw new Error('short');g=parseGmaps(r.url);if(!g||g.short)throw new Error('short')}
  if(!g.name&&g.lat!=null){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&accept-language=en&lat=${g.lat}&lon=${g.lng}`).then(r=>r.json());g.name=r.name||r.display_name?.split(',')[0]||'Pinned place';g.cat=`${r.class||''} ${r.type||''}`.trim()}catch(e){g.name='Pinned place'}}
- if(g.lat==null&&g.name){const r=await nomi(g.name,null);if(r[0]){g.lat=+r[0].lat;g.lng=+r[0].lon;g.cat=`${r[0].class} ${r[0].type}`}}
+ if(g.lat==null&&g.name){const w=g.name.split(/\s+/),c=T()?.center;for(let k=w.length;k>0&&g.lat==null;k--){const r=await nomi(w.slice(0,k).join(' '),c).catch(()=>[]);if(r[0]){g.lat=+r[0].lat;g.lng=+r[0].lon;g.cat=`${r[0].class} ${r[0].type}`}}}
  return g.lat==null?null:{name:g.name,lat:g.lat,lng:g.lng,cat:g.cat||'',gmaps:u}}
 function searchBox(target,ph){return`<div class="row"><input class="grow" data-q="${target}" placeholder="${ph} or paste a Google Maps link"><button data-act="search" data-target="${target}">Search</button></div><div class="results" id="res-${target}"></div>`}
 function reacts(it){return`<span class="react row">${REACT.map(e=>`<button data-act="react" data-id="${it.id}" data-e="${e}" class="${it.react?.[e]?'on':''}">${e}</button>`).join('')}</span>`}
