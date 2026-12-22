@@ -1,13 +1,12 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="color-scheme" content="light"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Roamly Trip Planner</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
-:root{--bg:#f6f7fb;--card:#fff;--ink:#1d2333;--mute:#6b7387;--line:#e3e6ee;--acc:#e8590c;--acc2:#fff1e8;--hero:#26314f}
-@media (prefers-color-scheme:dark){:root{--bg:#12151d;--card:#1b1f2a;--ink:#e9ecf3;--mute:#9aa2b5;--line:#2b3140;--acc:#ff8a3d;--acc2:#3a2618;--hero:#26314f}}
+:root{color-scheme:light;--bg:#f8f6f1;--card:#fff;--ink:#1d2333;--mute:#6b7387;--line:#e7e2d8;--acc:#134e4a;--acc2:#e6f2ef;--hero:#134e4a}
 *{box-sizing:border-box;min-width:0}body{margin:0;font:14px/1.45 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
 header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--card);flex-wrap:wrap}
 header h1{font-size:18px;margin:0;color:var(--acc)}select,input,textarea,button{font:inherit;color:inherit}
@@ -41,17 +40,15 @@ label.f{display:block;margin:6px 0}label.f>input,label.f>select,label.f>textarea
 .dayhead{display:flex;align-items:baseline;gap:8px}.dayhead h3{font-size:20px}.links a{color:var(--acc);font-weight:600;text-decoration:none;font-size:13px}
 .cl label{display:flex;gap:8px;align-items:center;padding:2px 0}.cl .done{text-decoration:line-through;color:var(--mute)}
 :root{--g1:#134e4a;--gold:#d4a017;--cream:#f8f6f1}
-body{background:var(--cream);font-family:Inter,system-ui,-apple-system,sans-serif}@media (prefers-color-scheme:dark){body{background:var(--bg)}}
-main{grid-template-columns:minmax(360px,820px) 1fr}
+body{background:var(--cream);font-family:Inter,system-ui,-apple-system,sans-serif}main{grid-template-columns:minmax(360px,820px) 1fr}
 .ghero{background:linear-gradient(120deg,#0f4c47 0%,#1f6b5c 60%,#c8962a 100%);color:#fff;border-radius:18px;padding:22px;margin:16px 0 14px}
 .ghero small{letter-spacing:.14em;text-transform:uppercase;opacity:.8;font-size:11px}.ghero h1{font-size:34px;margin:4px 0}.ghero p{margin:0 0 14px;opacity:.95}
 .gstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}.gstat{background:#ffffff22;border:1px solid #ffffff40;border-radius:12px;padding:10px;text-align:center}.gstat b{display:block;font-size:24px}.gstat span{font-size:10px;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
 .gcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}.gcard h2{margin:0 0 10px;color:var(--g1);font-size:17px}.gcard h3{color:var(--g1);margin-bottom:6px}
-@media (prefers-color-scheme:dark){.gcard h2,.gcard h3{color:#7fd1bf}}
 .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}.g2>.gcard{margin:0}
 .crew{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}.crew small{display:block;color:var(--mute)}.gtag{flex:none;width:22px;height:22px;border-radius:6px;background:#fdf0d5;color:#b45309;font-weight:700;display:grid;place-items:center;font-size:12px}
 .wgrid{display:grid;gap:4px 2px;align-items:center;font-size:12px}.wgrid small{text-align:center;color:var(--mute)}.wgrid i{height:12px;border-radius:6px}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-.gday{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;margin-bottom:14px}.gdate{border-radius:14px;color:#fff;text-align:center;padding:16px 0;display:flex;flex-direction:column;justify-content:flex-start}.gdate>*{position:sticky;top:60px}.gdate b{font-size:26px}.gdate span{font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.gday{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;margin-bottom:14px}.gdate{border-radius:14px;color:#fff;text-align:center;padding:16px 0;display:flex;flex-direction:column;justify-content:flex-start}.gdate>*{position:sticky;top:60px}.gdate b{margin-bottom:2px}.dchip{display:block;margin:6px 4px 0;font-size:10px;font-weight:700;color:#fff;border:1px solid #ffffff80;border-radius:99px;padding:3px 2px;text-decoration:none}.gdate .dchip{position:static}.gdate b{font-size:26px}.gdate span{font-size:12px;letter-spacing:.1em;text-transform:uppercase}
 .gbody{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}.gbody h3{font-size:16px}
 .strip{display:flex;gap:4px;overflow-x:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 8px;margin:10px 0;position:relative}.strip>div{flex:1 0 64px;text-align:center;font-size:11px;line-height:1.25}.strip i{display:block;width:10px;height:10px;border-radius:50%;margin:0 auto 4px;box-shadow:0 0 0 3px var(--card)}.strip small{display:block;font-weight:600}
 .grow-row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;padding:9px 10px;border-left:3px solid var(--k);border-radius:8px;background:color-mix(in srgb,var(--k) 6%,transparent);margin-bottom:6px}
@@ -65,7 +62,7 @@ main{grid-template-columns:minmax(360px,820px) 1fr}
 .calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}.calg>small{color:var(--mute);font-weight:700;font-size:11px}.cal{border:1px solid var(--line);border-radius:10px;padding:6px 3px;min-height:54px}.cal small{display:block;font-size:10px;line-height:1.2;color:var(--mute)}
 .gt{border-collapse:collapse;width:100%;font-size:13px}.gt th{text-align:left;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.gt td,.gt th{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}.seg button{background:none;color:var(--mute);border-radius:0}.seg button.on{background:var(--g1);color:#fff}
-@media (max-width:600px){.grow-row{grid-template-columns:1fr;gap:2px}.gday{grid-template-columns:44px minmax(0,1fr)}.gdate b{font-size:20px}.ghero h1{font-size:26px}}
+@media (max-width:600px){.grow-row{grid-template-columns:1fr;gap:2px}.gday{grid-template-columns:54px minmax(0,1fr)}.dchip{font-size:9px!important;margin:5px 2px 0!important}.gdate b{font-size:20px}.ghero h1{font-size:26px}}
 @media (max-width:800px){main{grid-template-columns:1fr;height:auto}#map{height:40vh;order:-1}#side{overflow:visible}}
 </style>
 </head>
@@ -94,7 +91,7 @@ if(!S){const t=mkTrip('Weekend in Lisbon','Lisbon','2027-03-12',3);t.currency='�
  t.days[1].items=[{id:uid(),type:'note',text:'Wear comfy shoes, Alfama is hilly.'},{id:uid(),type:'place',name:'Alfama',lat:38.7114,lng:-9.13,time:'09:30',note:''},{id:uid(),type:'place',name:'São Jorge Castle',lat:38.7139,lng:-9.1335,time:'11:30',note:''}];
  t.expenses=[{id:uid(),what:'Flights',amt:240,cat:'Transport',date:'2027-01-10',paidBy:'You'},{id:uid(),what:'Hotel',amt:360,cat:'Lodging',date:'2027-01-12',paidBy:'You'}];t.budget=1000;
  S={trips:[t],cur:t.id,tab:'overview'}}
-S.trips.forEach(migrate);S.tab=['overview','itinerary','bookings','explore','budget','journal'].includes(S.tab)?S.tab:'overview';
+S.trips.forEach(migrate);S.tab=['overview','itinerary','bookings','guides','explore','budget','journal'].includes(S.tab)?S.tab:'overview';
 const T=()=>S.trips.find(t=>t.id===S.cur)||S.trips[0];
 const dayDate=(t,i)=>{const d=new Date(t.start+'T00:00');d.setDate(d.getDate()+i);return d};
 const fmt=(d,o)=>d.toLocaleDateString(undefined,o);
@@ -160,7 +157,8 @@ function dayCard(t,di){const d=t.days[di],cc=cityColors(t),c=cc[cityOf(d)]||'#13
   const k=KC[it.kind]||'#0c8a6e',pin=it.lat!=null;
   return`<div class="grow-row" style="--k:${k}"><span class="lbl" style="color:${k}">${rowLabel(it)}</span><div>${it.time?`<b class="tm">${t12(it.time)}</b> `:''}${pin&&it.kind!=='flight'?`<a class="gpill" href="${grabUrl(it)}">Grab → ${esc(short(it.name))} ↗</a> `:''}${it.flight?`<a class="fpill" target="_blank" rel="noopener" href="https://www.google.com/search?q=${enc(it.flight+' flight status')}">${esc(it.flight)} ↗</a> `:''}<a href="#" class="plink" style="--k:${k}" data-act="placepage" data-id="${it.id}">${esc(it.name)}</a>${it.who?` <span class="mute">· ${esc(it.who)}</span>`:''}${it.desc?`<div class="mute">${esc(it.desc)}</div>`:''}</div></div>`}).join('');
  const meals=Object.entries(d.meals||{}).filter(([k,m])=>m?.name).map(([k,m])=>`<span class="tag" style="--k:#e8590c">${k}: ${esc(m.name)}</span>`).join(' ');
- return`<div class="gday" id="day-${di}"><div class="gdate" style="background:${c}"><b>${fmt(dt,{day:'numeric'})}</b><span>${fmt(dt,{weekday:'short'})}</span></div><div class="gbody"><div class="row"><h3>${esc(d.sub||'Day '+(di+1))}</h3>${cityOf(d)?`<span class="tag" style="--k:${c}">${esc(cityOf(d))}</span>`:''}</div>${strip}${rows||'<p class="mute">Nothing planned yet — switch to Edit to add places.</p>'}${meals?`<div style="margin-top:6px">${meals}</div>`:''}</div></div>`}
+ const pg=(t.pages||[]).filter(p=>p.day===di);
+ return`<div class="gday" id="day-${di}"><div class="gdate" style="background:${c}"><b>${fmt(dt,{day:'numeric'})}</b><span>${fmt(dt,{weekday:'short'})}</span>${pg.map(p=>`<a href="#" class="dchip" style="background:${p.color||'#134e4a'}" data-act="gpage" data-id="${p.id}">${esc(p.chip||p.kicker||'Guide')}</a>`).join('')}</div><div class="gbody"><div class="row"><h3>${esc(d.sub||'Day '+(di+1))}</h3>${cityOf(d)?`<span class="tag" style="--k:${c}">${esc(cityOf(d))}</span>`:''}</div>${strip}${rows||'<p class="mute">Nothing planned yet — switch to Edit to add places.</p>'}${meals?`<div style="margin-top:6px">${meals}</div>`:''}</div></div>`}
 const ROOMCHECK=['View from the room','Noise (lift, street, construction)','Bed, mattress, sheets, pillows & blankets','Shower pressure & hot water','Taps: hot and cold water','AC / heating works','TV & remote','Wi-Fi speed','Room clean, no dust','No stains on furniture or bedding','Bathroom, toilet & towels clean'];
 function placePage(t,id){let di=-1,it=null;t.days.forEach((d,i)=>{const f=d.items.find(x=>x.id===id);if(f){it=f;di=i}});if(!it)return'';const k=KC[it.kind]||'#0c8a6e',g=it.guide||{};
  const li=a=>(a=Array.isArray(a)?a:a?[a]:[]).length?`<ul>${a.map(x=>{const i=x.indexOf(':');return`<li>${i>0&&i<70?`<b style="display:inline">${esc(x.slice(0,i))}:</b>${esc(x.slice(i+1))}`:esc(x)}</li>`}).join('')}</ul>`:'';
@@ -184,6 +182,19 @@ function bookings(t){const first=dayDate(t,0),last=dayDate(t,t.days.length-1),cc
  ${ot.length?`<div class="gcard"><h2>🎟️ Other bookings</h2><table class="gt">${ot.map(r=>`<tr><td>${when(r)}${r.when?.length>10?' '+t12(r.when.slice(11,16)):''}</td><td><b>${esc(r.title)}</b></td><td>${esc(r.notes||'')}</td><td>${esc(r.conf||'')}</td></tr>`).join('')}</table></div>`:''}
  ${t.sections.length?`<h2>✅ Checklists & tips</h2><div class="g2">${t.sections.map(s=>`<div class="gcard">${checklist(s)}</div>`).join('')}</div>`:''}
  <p class="mute">Add or edit bookings and lists from the Overview tab.</p>`}
+function rich(x){const i=String(x).indexOf(':');return i>0&&i<80?`<b style="display:inline">${esc(x.slice(0,i))}:</b>${esc(x.slice(i+1))}`:esc(x)}
+const TAGC={flight:'#1c7ed6',food:'#e8590c',grab:'#2f9e44',outfit:'#8e44ad',warn:'#e03131',info:'#0c8a6e'};
+function tagColor(tg){tg=tg.toLowerCase();return/meal|veg|bite|breakfast|dinner|brunch|lunch|snack/.test(tg)?TAGC.food:/grab|cab|leave|exit|book/.test(tg)?TAGC.grab:/outfit|wear/.test(tg)?TAGC.outfit:/weigh|alert|strict|locked/.test(tg)?TAGC.warn:/^(tg|vn|vj)\d|land|board|gate|airport|security|t1|t2|takeoff/.test(tg)?TAGC.flight:TAGC.info}
+function guidePage(t,id){const p=(t.pages||[]).find(x=>x.id===id);if(!p)return'';const c=p.color||'#134e4a';
+ return`<div class="pp"><div class="pphead" style="background:linear-gradient(120deg,${c},${c}cc)"><div class="row"><span class="tag light">${esc(p.kicker||'Guide')}</span>${p.day!=null?`<span>${fmt(dayDate(t,p.day),{weekday:'short',day:'numeric',month:'short'})}</span>`:''}<span class="grow"></span><button class="ghost" style="color:#fff" data-act="closemodal">✕ Close</button></div><h2>${esc(p.title)}</h2>${p.sub?`<div class="ppnote">${esc(p.sub)}</div>`:''}
+ ${p.links?.length?`<div class="row" style="margin-top:8px">${p.links.map(([l,u])=>`<a class="btn" style="background:#ffffff30" target="_blank" rel="noopener" href="${esc(u)}">${esc(l)} ↗</a>`).join('')}</div>`:''}</div>
+ ${p.alert?`<div class="gcard" style="background:#fff0f0;border-color:#ffc9c9"><h3 style="color:#c92a2a">${esc(p.alert.h)}</h3><ul>${p.alert.items.map(x=>`<li>${rich(x)}</li>`).join('')}</ul></div>`:''}
+ ${p.rows?.length?`<div class="gcard"><table class="gt">${p.rows.map(([tm,tg,tx])=>`<tr><td style="white-space:nowrap;font-weight:700">${esc(tm)}</td><td><span class="tag" style="--k:${tagColor(tg)}">${esc(tg)}</span></td><td>${rich(tx)}</td></tr>`).join('')}</table></div>`:''}
+ ${p.table?`<div class="gcard" style="overflow-x:auto"><table class="gt"><tr>${p.table[0].map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${p.table.slice(1).map(r=>`<tr>${r.map(x=>`<td>${rich(x)}</td>`).join('')}</tr>`).join('')}</table></div>`:''}
+ ${p.outfits?.length?p.outfits.map(o=>`<div class="gcard"><div class="row"><span class="gtag" style="background:#f3e8ff;color:#7e22ce;width:auto;padding:0 6px">${esc(o.e)}</span><b>${esc(o.when)}</b><span class="mute">· ${esc(o.vibe)}</span></div><div style="margin:4px 0" class="mute">${esc(o.where)}</div><div class="row">${o.wear.map(w=>`<span class="tag" style="--k:#7e22ce">${esc(w)}</span>`).join('')}</div></div>`).join(''):''}
+ <div class="g2">${(p.boxes||[]).map(b=>`<div class="gcard" style="${b.tone?`background:color-mix(in srgb,${b.tone} 8%,var(--card));border-color:color-mix(in srgb,${b.tone} 35%,transparent)`:''}"><h3 ${b.tone?`style="color:${b.tone}"`:''}>${esc(b.h)}</h3><ul>${b.items.map(x=>`<li>${rich(x)}</li>`).join('')}</ul></div>`).join('')}</div></div>`}
+function guides(t){const P=t.pages||[];if(!P.length)return'<div class="gcard"><p class="mute">No guide pages in this trip yet.</p></div>';const grp={};P.forEach(p=>(grp[p.group||'Guides']??=[]).push(p));
+ return Object.entries(grp).map(([g,ps])=>`<h2>${esc(g)}</h2><div class="g2">${ps.map(p=>`<a href="#" class="gcard" style="display:block;text-decoration:none;color:inherit;border-left:4px solid ${p.color||'#134e4a'};margin:0" data-act="gpage" data-id="${p.id}"><small class="cap" style="color:${p.color||'#134e4a'}">${esc(p.kicker||'')}${p.day!=null?' · '+fmt(dayDate(t,p.day),{day:'numeric',month:'short'}):''}</small><b>${esc(p.title)}</b><div class="mute" style="font-size:13px">${esc(p.blurb||p.sub||'')}</div></a>`).join('')}</div>`).join('<div style="height:8px"></div>')}
 // ---------- near me ----------
 let HERE=null;
 function nowSuggest(t,me){const now=new Date(),out=[],H=now.getHours()+now.getMinutes()/60;
@@ -252,8 +263,8 @@ function render(){const t=T();
  let h=guideHero(t)+`<div class="card"><input data-tf="name" value="${esc(t.name)}" style="width:100%;font-size:22px;font-weight:700;border:0;background:none;padding:0">
  <div class="row" style="margin-top:6px"><span class="mute">📅 ${fmt(dayDate(t,0),{month:'short',day:'numeric'})} – ${fmt(end,{month:'short',day:'numeric',year:'numeric'})} · ${t.days.length} days · ${esc(t.dest)}</span><span class="grow"></span>
  ${t.travelers.map(n=>`<span class="num" title="${esc(n)}" style="background:var(--hero)">${esc(n[0]||'?').toUpperCase()}</span>`).join('')}</div></div>
- <div class="tabs">${[['overview','Overview'],['itinerary','Itinerary'],['bookings','Bookings'],['explore','Explore'],['budget','Budget'],['journal','Journal']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
- h+=({overview,itinerary,bookings,explore,budget,journal})[S.tab](t);
+ <div class="tabs">${[['overview','Overview'],['itinerary','Itinerary'],['bookings','Bookings'],['guides','Guides'],['explore','Explore'],['budget','Budget'],['journal','Journal']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
+ h+=({overview,itinerary,bookings,guides,explore,budget,journal})[S.tab](t);
  side.innerHTML=h;drawMap();if(HERE&&S.tab==='overview'){const n=document.getElementById('near');if(n)n.innerHTML=nowSuggest(t,HERE)}if(S.tab==='explore')loadExplore(t)}
 
 function searchBox(target,ph){return`<div class="row"><input class="grow" data-q="${target}" placeholder="${ph}"><button data-act="search" data-target="${target}">Search</button></div><div class="results" id="res-${target}"></div>`}
@@ -410,6 +421,7 @@ const addPlace=(t,target,p)=>{p={id:uid(),type:'place',time:'',note:'',...p};if(
 const A={
  ivmode:(t,el)=>{S.iv=el.dataset.m},
  placepage:(t,el)=>{const b=document.getElementById('mbody');b.className='card wide';b.innerHTML=placePage(t,el.dataset.id);M.hidden=false;M.scrollTop=0;return'skip'},
+ gpage:(t,el)=>{const b=document.getElementById('mbody');b.className='card wide';b.innerHTML=guidePage(t,el.dataset.id);M.hidden=false;M.scrollTop=0;return'skip'},
  closemodal:()=>{M.hidden=true;document.getElementById('mbody').className='card';return'skip'},
  nearme:(t)=>{const el=document.getElementById('near');if(!navigator.geolocation){el.textContent='This browser cannot share location.';return'async'}
   el.textContent='Finding you…';navigator.geolocation.getCurrentPosition(p=>{HERE={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};render()},
