@@ -269,7 +269,8 @@ function nowSuggest(t,me){const now=new Date(),out=[],H=now.getHours()+now.getMi
  const around=near.filter(x=>x.km<3&&x!==close).slice(0,4);
  if(around.length)out.push(`<div style="margin-top:8px">📌 Planned places near you:${around.map(x=>`<div style="margin-left:6px">• ${esc(x.name)} — ${km(x.km)} <small>(${fmt(dayDate(t,x.di),{weekday:'short',day:'numeric'})}${x.time?' '+x.time:''})</small>${go(x)}</div>`).join('')}</div>`);
  return out.join('')+`<div id="nearfood" style="margin-top:8px"><button class="ghost" data-act="nearfood">🥗 Show food places around me</button></div><small style="display:block;margin-top:6px">Location ±${Math.round(me.acc||0)} m · ${now.toTimeString().slice(0,5)}</small>`}
-document.addEventListener('input',e=>{if(!e.target.closest('#mbody')||!document.getElementById('e-check'))return;const t=T(),[o,err]=readExp(t);document.getElementById('e-check').innerHTML=err?esc(err):o.amt?'✓ Adds up':''});
+document.addEventListener('paste',e=>{const el=e.target;if(!el.dataset?.additem)return;const txt=(e.clipboardData||window.clipboardData)?.getData('text')||'';if(splitList(txt).length<2)return;e.preventDefault();const c=get(el.dataset.additem);if(!c)return;const n=addLines(c,txt);save();render();flash(`Added ${n} items.`);document.querySelector(`[data-additem="${el.dataset.additem}"]`)?.focus()});
+document.addEventListener('input',e=>{if(e.target.id==='pl-text'){const n=splitList(e.target.value).length;document.getElementById('pl-count').textContent=n?n+' item'+(n===1?'':'s')+' will be added':'';return}if(!e.target.closest('#mbody')||!document.getElementById('e-check'))return;const t=T(),[o,err]=readExp(t);document.getElementById('e-check').innerHTML=err?esc(err):o.amt?'✓ Adds up':''});
 document.addEventListener('change',e=>{if(e.target.id==='nowAt'){NOWAT=e.target.value||null;render()}});
 setInterval(()=>{const n=document.getElementById('nowt'),t=T();if(n&&t&&!NOWAT)n.innerHTML=timeNow(t)},60000);
 // ---------- map ----------
@@ -457,8 +458,12 @@ function prep(t){const all=t.sections.flatMap(s=>s.items),done=all.filter(x=>x.d
    return`<div class="gcard"><div class="row"><input class="grow" data-f="title" data-id="${s.id}" value="${esc(s.title)}" placeholder="Checklist name" style="font-size:15px;font-weight:700;border:0;background:none;padding:0;color:var(--g1)"><small class="mute" style="white-space:nowrap">${d}/${n}</small><button class="ghost" data-act="delsec" data-id="${s.id}" title="Delete checklist">🗑</button></div><div class="bar" style="margin:6px 0"><i style="width:${n?d/n*100:0}%"></i></div>${checklist(its)}</div>`}).join('')}</div>`}
  if(!t.sections.length)h+=`<div class="mute" style="margin-top:12px">No checklists yet. Tap “New checklist” to start a packing list.</div>`;
  return h}
+// Turn pasted text into checklist lines: one per line (or comma/semicolon list on one line), bullets and numbers stripped.
+function splitList(txt){let lines=String(txt||'').replace(/\r/g,'').split('\n');if(lines.filter(l=>l.trim()).length===1&&lines[0].split(/[;,]/).length>2)lines=lines[0].split(/[;,]/);
+ return lines.map(l=>l.replace(/^\s*(?:[-*•·◦▪●○✓✔☐☑✅❌]|\[[ xX]?\]|\(?\d{1,3}[.)\]:]|[a-zA-Z][.)])\s*/,'').trim()).filter(Boolean)}
+function addLines(c,txt){const L=splitList(txt);L.forEach(t=>c.items.push({id:uid(),t,done:false}));return L.length}
 function checklist(c){return`<div class="cl" style="margin-top:6px">${c.items.map(x=>`<label><input type="checkbox" data-f="done" data-id="${x.id}" ${x.done?'checked':''}><span class="grow ${x.done?'done':''}">${esc(x.t)}</span><button class="ghost" data-act="del" data-id="${x.id}">✕</button></label>`).join('')}
- <div class="row"><input class="grow" data-additem="${c.id}" placeholder="Add an item and press Enter"></div></div>`}
+ <div class="row"><input class="grow" data-additem="${c.id}" placeholder="Add an item, or paste a whole list"><button class="ghost" style="font-size:12px;white-space:nowrap" data-act="pastelist" data-id="${c.id}">📋 Paste list</button></div></div>`}
 
 const KINDS={food:['Food & meals','#e8590c','🍽️'],stay:['Hotel / rest','#8e44ad','🛏️'],sight:['Sights & shops','#2f9e44','📍'],flight:['Flight','#1c7ed6','✈️'],move:['Transfer','#868e96','🚐']};
 const enc=encodeURIComponent;
@@ -740,6 +745,9 @@ const A={
  delsec:(t,el)=>{const x=t.sections.find(s=>s.id===el.dataset.id);if(!x||!confirm(`Delete the checklist "${x.title||'Untitled'}"?`))return'skip';t.sections=t.sections.filter(s=>s!==x)},
  prepreset:t=>{if(!confirm('Untick every item in every checklist?'))return'skip';t.sections.forEach(s=>s.items.forEach(x=>x.done=false))},
  pf:(t,el)=>{S.pf=el.dataset.k},
+ pastelist:(t,el)=>{const c=get(el.dataset.id);if(!c)return'skip';modal(`<h3>📋 Paste a list into “${esc(c.title||'Checklist')}”</h3><p class="mute">One item per line. Bullets, numbers and tick boxes are removed. A single line separated by commas also works.</p><textarea id="pl-text" rows="10" placeholder="Passport&#10;Phone charger&#10;Sunscreen"></textarea><div class="mute" id="pl-count" style="font-size:12px;margin-top:4px"></div>
+  <div class="row" style="margin-top:10px"><button data-act="savepaste" data-id="${c.id}">Add items</button><button class="ghost" data-act="close">Cancel</button></div>`);setTimeout(()=>document.getElementById('pl-text')?.focus(),50);return'skip'},
+ savepaste:(t,el)=>{const c=get(el.dataset.id),n=c?addLines(c,document.getElementById('pl-text').value):0;if(!n){alert('Nothing to add.');return'skip'}M.hidden=true;flash(`Added ${n} item${n===1?'':'s'}.`)},
  dff:(t,el)=>{S.dff=el.dataset.k},
  dfwant:(t,el)=>{const L=DFLIB[el.dataset.c],it=L.items.find(i=>i[1]===el.dataset.n);t.dflist??=[];t.dflist.push({id:uid(),t:el.dataset.n,e:it?.[0],where:L.name});syncDF(t)},
  dfadd:t=>{const v=document.getElementById('df-new').value.trim();if(!v)return'skip';t.dflist??=[];t.dflist.push({id:uid(),t:v,e:'🛍️'});syncDF(t)},
