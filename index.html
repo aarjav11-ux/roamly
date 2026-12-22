@@ -306,12 +306,12 @@ function steps(t){const all=t.days.flatMap(d=>d.items);return[
 
 // ---------- render ----------
 const side=document.getElementById('side');
-function render(){const t=T();if(t)fillTrip(t);
+function render(){const t=T();if(S.tab==='explore')S.tab='overview';if(t)fillTrip(t);
  document.getElementById('tripSel').innerHTML=S.trips.map(x=>`<option value="${x.id}" ${x.id===t.id?'selected':''}>${esc(x.name)}</option>`).join('');
  const end=dayDate(t,t.days.length-1);
  const ppl=`<span class="row" style="gap:3px">${t.travelers.slice(0,8).map(n=>`<span class="num" title="${esc(n)}">${esc(n[0]||'?').toUpperCase()}</span>`).join('')}${t.travelers.length>8?`<small>+${t.travelers.length-8}</small>`:''}</span>`;
  let h=S.tab==='overview'?guideHero(t):`<div class="tbar"><div class="grow"><b>${esc(t.name)}</b><small>${fmt(dayDate(t,0),{month:'short',day:'numeric'})} – ${fmt(end,{month:'short',day:'numeric',year:'numeric'})} · ${t.days.length} days · ${esc(t.dest)}</small></div>${ppl}<button class="ghost" data-act="settings">✏️</button></div>`;
- h+=`<div class="tabs">${[['overview','Overview'],['itinerary','Itinerary'],['bookings','Bookings'],['guides','Guides'],['explore','Explore'],['budget','Budget'],['journal','Journal']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
+ h+=`<div class="tabs">${[['overview','Overview'],['itinerary','Itinerary'],['bookings','Bookings'],['guides','Guides'],['budget','Budget'],['journal','Journal']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
  h+=({overview,itinerary,bookings,guides,explore,budget,journal})[S.tab](t);
  side.innerHTML=h;drawMap();acct();if(HERE&&S.tab==='overview'){const n=document.getElementById('near');if(n)n.innerHTML=nowSuggest(t,HERE)}if(S.tab==='explore')loadExplore(t)}
 
