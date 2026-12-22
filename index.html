@@ -539,13 +539,18 @@ function settingsModal(t){modal(`<h3>Trip settings</h3><label class="f">Trip nam
  <label class="f">Tripmates (comma separated)<input id="s-trav" value="${esc(t.travelers.join(', '))}"></label>
  <div class="row" style="margin-top:12px"><button data-act="savesettings">Save</button><button class="ghost" data-act="share">Share trip</button><span class="grow"></span><button class="ghost" style="color:#e03131" data-act="trash">Move trip to trash</button></div>`)}
 const RESTYPE={Flight:'Flight',Lodging:'Hotel / stay',Restaurant:'Restaurant',Other:'Show / tour / ticket',Train:'Train / bus',  'Rental car':'Rental car',Attachment:'Just a file'};
-function resModal(type,r){r=r||{};type=r.type||type||'Other';const q=x=>esc(r[x]||'');
+function resModal(type,r){const t=T();r=r||{};type=r.type||type||'Other';const q=x=>esc(r[x]||'');
  modal(`<h3>${r.id?'Edit booking':'Add a booking'}</h3>
  <div class="resv" style="margin:10px 0">${Object.entries(RESTYPE).map(([k,l])=>`<button type="button" data-act="restype" data-type="${k}" class="${k===type?'on':''}"><span>${RES[k]||'⋯'}</span>${l}</button>`).join('')}</div><input type="hidden" id="r-type" value="${esc(type)}">
  <label class="f">Title<input id="r-title" value="${q('title')}" placeholder="${type==='Flight'?'e.g. VN 123 Delhi → Hanoi':type==='Lodging'?'Hotel name':'e.g. Symphony of the Sea show'}"></label>
  <div class="row"><label class="f grow">Date & time<input type="datetime-local" id="r-when" value="${q('when')}"></label><label class="f grow">Confirmation / PNR<input id="r-conf" value="${q('conf')}"></label></div>
  ${type==='Flight'?`<label class="f">Flight numbers (comma-separated, for live status)<input id="r-flights" value="${esc((r.flights||[]).join(', '))}" placeholder="VN166, VJ441"></label>`:`<label class="f">Klook booking link (optional)<input id="r-klook" value="${q('klook')}" placeholder="Klook app → Bookings → Share → Copy link"></label>`}
- <div class="row"><label class="f grow">Who<input id="r-who" value="${q('who')}" placeholder="e.g. Group A"></label><label class="f grow">Cost<input type="number" id="r-cost" value="${r.cost||''}"></label>${r.id?'':`<label class="f grow" style="margin-top:22px"><input type="checkbox" id="r-exp" checked> Add to budget</label>`}</div>
+ <div class="row"><label class="f grow">Who<input id="r-who" value="${q('who')}" placeholder="e.g. Group A"></label><label class="f grow">Cost<input type="number" step="any" id="r-cost" value="${r.cost||''}"></label><label class="f">Currency<select id="r-cur">${[t.currency,...Object.keys(t.fx||{})].map(c=>`<option ${c===(r.cur||t.currency)?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
+ ${(()=>{const ex=r.expId&&t.expenses.find(e=>e.id===r.expId),on=ex?true:!r.id,sp=ex?.split?.length?ex.split:t.travelers;
+  return`<div style="background:#134e4a0a;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px"><label style="font-weight:700"><input type="checkbox" id="r-exp" ${on?'checked':''}> 💸 Split this cost in the Budget tab</label>
+  <div class="row" style="margin-top:6px;gap:8px;flex-wrap:wrap"><label class="f grow">Paid by<select id="r-paid">${t.travelers.map(n=>`<option ${n===(ex?.paidBy||S.me||t.travelers[0])?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
+  <div class="mute" style="font-size:12px;margin-top:4px">Split equally between <a href="#" data-act="rsplitall">all</a> · <a href="#" data-act="rsplitnone">none</a></div><div class="row" style="flex-wrap:wrap;gap:4px 12px">${t.travelers.map(n=>`<label style="font-size:13px"><input type="checkbox" class="r-split" value="${esc(n)}" ${sp.includes(n)?'checked':''}> ${esc(n)}</label>`).join('')}</div>
+  ${ex?`<small class="mute">Linked to the Budget expense “${esc(ex.what)}”: changes here update it. For unequal splits, edit it in the Budget tab.</small>`:''}</div>`})()}
  <label class="f">Notes<textarea id="r-notes" rows="2">${q('notes')}</textarea></label>
  <label class="f">${r.file?`📎 ${esc(r.fileName||'file')} attached · replace it:`:'Attach ticket / voucher / PDF (max 1 MB)'}<input type="file" id="r-file"></label>
  <div class="row" style="margin-top:10px"><button data-act="saveres" data-id="${r.id||''}">Save</button><button class="ghost" data-act="close">Cancel</button><span class="grow"></span>${r.id?`<button class="ghost" style="color:#c92a2a" data-act="delres" data-id="${r.id}">Delete</button>`:''}</div>`)}
@@ -730,6 +735,8 @@ const A={
  skip:(t,el)=>t.skipped.push(+el.dataset.i),hidesteps:t=>t.hideSteps=true,
  go:(t,el)=>{const to=el.dataset.to;if(to==='section'){S.tab='prep';A.addsection(t)}else if(to==='res')A.addres(t,{dataset:{type:'Flight'}});else if(to==='settings'||to==='share')return A[to](t);else S.tab=to},
  addres:(t,el)=>{resModal(el.dataset.type);return'skip'},
+ rsplitall:()=>{document.querySelectorAll('.r-split').forEach(x=>x.checked=true);return'skip'},
+ rsplitnone:()=>{document.querySelectorAll('.r-split').forEach(x=>x.checked=false);return'skip'},
  restype:(t,el)=>{const g=id=>document.getElementById(id)?.value,cur={title:g('r-title'),when:g('r-when'),conf:g('r-conf'),who:g('r-who'),cost:+g('r-cost')||0,notes:g('r-notes'),klook:g('r-klook'),flights:(g('r-flights')||'').split(',').map(x=>x.trim()).filter(Boolean)};
   const id=document.querySelector('[data-act=saveres]').dataset.id,old=id?t.res.find(x=>x.id===id):{};resModal(el.dataset.type,{...old,...cur,type:el.dataset.type});return'skip'},
  editres:(t,el)=>{resModal(null,t.res.find(r=>r.id===el.dataset.id));return'skip'},
@@ -739,7 +746,13 @@ const A={
   Object.assign(r,{type:v('r-type'),title:v('r-title'),when:v('r-when'),conf:v('r-conf'),who:v('r-who'),cost:+v('r-cost')||0,notes:v('r-notes')});
   if(document.getElementById('r-flights'))r.flights=v('r-flights').split(',').map(x=>x.trim()).filter(Boolean);
   if(document.getElementById('r-klook')){if(v('r-klook'))r.klook=v('r-klook');else delete r.klook}
-  const done=()=>{if(!old){t.res.push(r);if(r.cost&&document.getElementById('r-exp')?.checked)t.expenses.push({id:uid(),what:r.title||r.type,amt:r.cost,cat:r.type==='Lodging'?'Lodging':r.type==='Restaurant'?'Food':'Transport',date:(r.when||ymd(new Date())).slice(0,10),paidBy:t.travelers[0]})}M.hidden=true;save();render()};
+  r.cur=v('r-cur')||t.currency;const want=document.getElementById('r-exp')?.checked&&r.cost>0,split=[...document.querySelectorAll('.r-split:checked')].map(x=>x.value);
+  if(want&&!split.length){alert('Pick at least one person to split the cost with.');return'skip'}
+  const done=()=>{if(!old)t.res.push(r);let ex=r.expId&&t.expenses.find(e=>e.id===r.expId);
+   if(want){const cat={Lodging:'Lodging',Restaurant:'Food',Flight:'Flights',Other:'Activities'}[r.type]||'Transport';if(!ex){ex={id:uid()};t.expenses.push(ex);r.expId=ex.id}
+    Object.assign(ex,{what:r.title||r.type,amt:r.cost,cur:r.cur,cat:ex.cat||cat,date:(r.when||ymd(new Date())).slice(0,10),paidBy:v('r-paid'),payers:null,splitType:'equal',split,parts:null,fromBooking:r.id})}
+   else if(ex){if(confirm('Also remove the linked expense from the Budget tab?'))t.expenses=t.expenses.filter(e=>e!==ex);delete r.expId}
+   M.hidden=true;save();render()};
   if(f&&f.size<=1e6){const rd=new FileReader();rd.onload=()=>{r.file=rd.result;r.fileName=f.name;done()};rd.readAsDataURL(f);return'async'}if(f)alert('File is over 1 MB, saved without it.');done();return'async'},
  addsection:t=>{t.sections.unshift({id:uid(),title:'',items:[]});S.tab='prep';S.pf=''},
  delsec:(t,el)=>{const x=t.sections.find(s=>s.id===el.dataset.id);if(!x||!confirm(`Delete the checklist "${x.title||'Untitled'}"?`))return'skip';t.sections=t.sections.filter(s=>s!==x)},
