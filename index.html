@@ -40,6 +40,32 @@ label.f{display:block;margin:6px 0}label.f>input,label.f>select,label.f>textarea
 .drag{opacity:.4}.leg{font-size:12px;color:var(--mute);margin:-4px 0 6px 34px}
 .dayhead{display:flex;align-items:baseline;gap:8px}.dayhead h3{font-size:20px}.links a{color:var(--acc);font-weight:600;text-decoration:none;font-size:13px}
 .cl label{display:flex;gap:8px;align-items:center;padding:2px 0}.cl .done{text-decoration:line-through;color:var(--mute)}
+:root{--g1:#134e4a;--gold:#d4a017;--cream:#f8f6f1}
+body{background:var(--cream);font-family:Inter,system-ui,-apple-system,sans-serif}@media (prefers-color-scheme:dark){body{background:var(--bg)}}
+main{grid-template-columns:minmax(360px,820px) 1fr}
+.ghero{background:linear-gradient(120deg,#0f4c47 0%,#1f6b5c 60%,#c8962a 100%);color:#fff;border-radius:18px;padding:22px;margin:16px 0 14px}
+.ghero small{letter-spacing:.14em;text-transform:uppercase;opacity:.8;font-size:11px}.ghero h1{font-size:34px;margin:4px 0}.ghero p{margin:0 0 14px;opacity:.95}
+.gstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}.gstat{background:#ffffff22;border:1px solid #ffffff40;border-radius:12px;padding:10px;text-align:center}.gstat b{display:block;font-size:24px}.gstat span{font-size:10px;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}.gcard h2{margin:0 0 10px;color:var(--g1);font-size:17px}.gcard h3{color:var(--g1);margin-bottom:6px}
+@media (prefers-color-scheme:dark){.gcard h2,.gcard h3{color:#7fd1bf}}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}.g2>.gcard{margin:0}
+.crew{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}.crew small{display:block;color:var(--mute)}.gtag{flex:none;width:22px;height:22px;border-radius:6px;background:#fdf0d5;color:#b45309;font-weight:700;display:grid;place-items:center;font-size:12px}
+.wgrid{display:grid;gap:4px 2px;align-items:center;font-size:12px}.wgrid small{text-align:center;color:var(--mute)}.wgrid i{height:12px;border-radius:6px}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.gday{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;margin-bottom:14px}.gdate{border-radius:14px;color:#fff;text-align:center;padding:16px 0;display:flex;flex-direction:column;justify-content:flex-start}.gdate>*{position:sticky;top:60px}.gdate b{font-size:26px}.gdate span{font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.gbody{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}.gbody h3{font-size:16px}
+.strip{display:flex;gap:4px;overflow-x:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 8px;margin:10px 0;position:relative}.strip>div{flex:1 0 64px;text-align:center;font-size:11px;line-height:1.25}.strip i{display:block;width:10px;height:10px;border-radius:50%;margin:0 auto 4px;box-shadow:0 0 0 3px var(--card)}.strip small{display:block;font-weight:600}
+.grow-row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;padding:9px 10px;border-left:3px solid var(--k);border-radius:8px;background:color-mix(in srgb,var(--k) 6%,transparent);margin-bottom:6px}
+.lbl{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.tm{color:#c2410c}
+.plink{color:var(--k);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.gpill{display:inline-block;background:#2f9e44;color:#fff!important;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;text-decoration:none;margin:1px 0}.fpill{display:inline-block;background:#e7f5ff;color:#1c7ed6;border:1px solid #a5d8ff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;text-decoration:none}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;color:var(--k);background:color-mix(in srgb,var(--k) 14%,transparent)}.tag.light{color:#fff;background:#ffffff30}
+#modal>.card.wide{max-width:780px;background:var(--cream);margin:3vh auto}.pphead{color:#fff;border-radius:16px;padding:16px;margin-bottom:14px}.pphead h2{font-size:24px;margin:8px 0}.ppnote{background:#00000022;border-radius:10px;padding:8px 10px;font-size:13px}
+.cap{display:block;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}.btn{display:inline-block;color:#fff;font-weight:700;padding:8px 12px;border-radius:8px;text-decoration:none;font-size:13px}
+.cl2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 12px;font-size:13px}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}.calg>small{color:var(--mute);font-weight:700;font-size:11px}.cal{border:1px solid var(--line);border-radius:10px;padding:6px 3px;min-height:54px}.cal small{display:block;font-size:10px;line-height:1.2;color:var(--mute)}
+.gt{border-collapse:collapse;width:100%;font-size:13px}.gt th{text-align:left;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.gt td,.gt th{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}.seg button{background:none;color:var(--mute);border-radius:0}.seg button.on{background:var(--g1);color:#fff}
+@media (max-width:600px){.grow-row{grid-template-columns:1fr;gap:2px}.gday{grid-template-columns:44px minmax(0,1fr)}.gdate b{font-size:20px}.ghero h1{font-size:26px}}
 @media (max-width:800px){main{grid-template-columns:1fr;height:auto}#map{height:40vh;order:-1}#side{overflow:visible}}
 </style>
 </head>
@@ -68,7 +94,7 @@ if(!S){const t=mkTrip('Weekend in Lisbon','Lisbon','2027-03-12',3);t.currency='�
  t.days[1].items=[{id:uid(),type:'note',text:'Wear comfy shoes, Alfama is hilly.'},{id:uid(),type:'place',name:'Alfama',lat:38.7114,lng:-9.13,time:'09:30',note:''},{id:uid(),type:'place',name:'São Jorge Castle',lat:38.7139,lng:-9.1335,time:'11:30',note:''}];
  t.expenses=[{id:uid(),what:'Flights',amt:240,cat:'Transport',date:'2027-01-10',paidBy:'You'},{id:uid(),what:'Hotel',amt:360,cat:'Lodging',date:'2027-01-12',paidBy:'You'}];t.budget=1000;
  S={trips:[t],cur:t.id,tab:'overview'}}
-S.trips.forEach(migrate);S.tab=['overview','itinerary','explore','budget','journal'].includes(S.tab)?S.tab:'overview';
+S.trips.forEach(migrate);S.tab=['overview','itinerary','bookings','explore','budget','journal'].includes(S.tab)?S.tab:'overview';
 const T=()=>S.trips.find(t=>t.id===S.cur)||S.trips[0];
 const dayDate=(t,i)=>{const d=new Date(t.start+'T00:00');d.setDate(d.getDate()+i);return d};
 const fmt=(d,o)=>d.toLocaleDateString(undefined,o);
@@ -95,6 +121,69 @@ async function overpassFood(k,lat,lng){const amen={breakfast:'cafe|bakery|restau
   return{name:g.name,lat:la,lng:ln,cuisine:(g.cuisine||g.amenity).replace(/_/g,' ').replace(/;/g,', '),hours:g.opening_hours||'',km,score}}).filter(x=>x.lat).sort((a,b)=>a.score-b.score).slice(0,6)}
 function dist(a,b){const r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 12742*Math.asin(Math.sqrt(h))}
 
+// ---------- guide-book views (PDF style) ----------
+const KC={food:'#e8590c',stay:'#8e44ad',sight:'#0c8a6e',flight:'#1c7ed6',move:'#868e96'};
+const CITYPAL=['#e08a1e','#c98a2a','#134e4a','#2f7d6b','#1f9e89','#5a4fcf','#c2410c','#0e7490','#9d174d'];
+function cityOf(d){const c={};d.items.forEach(i=>{if(i.city)c[i.city]=(c[i.city]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||''}
+function cityColors(t){const m={};let k=0;t.days.forEach(d=>{const c=cityOf(d);if(c&&!m[c])m[c]=CITYPAL[k++%CITYPAL.length]});(t.groups||[]).forEach(g=>(g.where||[]).forEach(w=>{if(w&&!m[w]){const wl=w.toLowerCase().replace('saigon','ho chi minh'),hit=Object.keys(m).find(c=>wl.includes(c.toLowerCase().split(' ')[0]));m[w]=hit?m[hit]:CITYPAL[k++%CITYPAL.length]}}));return m}
+const short=s=>String(s||'').replace(/\s*[—(·].*$/,'').replace(/^(Fly|Grab|Cab)\s+/,'').split(' ').slice(0,3).join(' ');
+const grabUrl=x=>`grab://open?screenType=BOOKING&dropOffLatitude=${x.lat}&dropOffLongitude=${x.lng}&dropOffName=${enc(x.name)}`;
+const mapsUrl=x=>`https://www.google.com/maps/search/?api=1&query=${x.lat!=null?x.lat+','+x.lng:enc(x.mapq||x.name+' '+(x.city||''))}`;
+const t12=s=>{if(!s)return'';let[h,m]=s.split(':').map(Number);return`${(h%12)||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`};
+function rowLabel(it){const h=+(it.time||'12').split(':')[0];
+ if(it.kind==='food')return/coffee|caf[eé]|tea|gelato|ice cream|dessert/i.test(it.name)?'Coffee & treats':h<11?'Breakfast':h<16?'Lunch':'Dinner & night';
+ if(it.kind==='stay')return/check-?in/i.test(it.name)?'Check-in & stay':'Hotel rest';if(it.kind==='flight')return'Flight';if(it.kind==='move')return'Transfer';
+ return h<12?'Morning':h<17?'Afternoon':'Evening & night'}
+function guideHero(t){const all=t.days.flatMap(d=>d.items),pin=all.filter(i=>i.type==='place'&&i.lat!=null),pax=+(t.notes||'').match(/(\d+)\s*travell/i)?.[1]||t.travelers.length;
+ const cities=stops(t).map(x=>x.label);const end=dayDate(t,t.days.length-1);
+ const stat=(n,l)=>`<div class="gstat"><b>${n}</b><span>${l}</span></div>`;
+ return`<div class="ghero"><small>Interactive trip guide</small><h1>${esc(t.name)}</h1><p>${cities.map(esc).join(' → ')||esc(t.dest)} · ${fmt(dayDate(t,0),{day:'numeric',month:'long'})} – ${fmt(end,{day:'numeric',month:'long',year:'numeric'})}</p>
+ <div class="gstats">${stat(pax,'Travellers')}${stat(all.filter(i=>i.guide).length,'Place guides')}${stat(t.res.filter(r=>r.type==='Flight').length,'Flights')}${stat(pin.length,'Map pins')}${stat(t.days.length,'Days')}</div></div>`}
+function stops(t){const seq=[];t.days.forEach((d,i)=>{const c=cityOf(d),p=d.items.filter(x=>x.lat!=null&&x.kind!=='flight');if(!c||!p.length)return;const ll={lat:p.reduce((s,x)=>s+x.lat,0)/p.length,lng:p.reduce((s,x)=>s+x.lng,0)/p.length},last=seq.at(-1);
+  if(last&&dist(last,ll)<80){last.to=i;if(!last.names.includes(c))last.names.push(c);return}seq.push({...ll,c,names:[c],from:i,to:i})});seq.forEach(s=>s.label=s.names.join(' / '));return seq}
+function routeSvg(t){const cc=cityColors(t),seq=stops(t);
+ if(!seq.length)return'<p class="mute">Pin places to draw the route.</p>';
+ const la=seq.map(s=>s.lat),ln=seq.map(s=>s.lng),W=360,H=280,pad=40,sx=Math.max(...ln)-Math.min(...ln)||1,sy=Math.max(...la)-Math.min(...la)||1,k=Math.min((W-2*pad)/sx,(H-2*pad)/sy);
+ const X=s=>W/2+(s.lng-(Math.max(...ln)+Math.min(...ln))/2)*k,Y=s=>H/2-(s.lat-(Math.max(...la)+Math.min(...la))/2)*k;
+ const dr=s=>fmt(dayDate(t,s.from),{day:'numeric'})+(s.to>s.from?'–'+fmt(dayDate(t,s.to),{day:'numeric'}):'')+' '+fmt(dayDate(t,s.from),{month:'short'});
+ return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:300px"><path d="M${seq.map(s=>X(s)+','+Y(s)).join(' L')}" fill="none" stroke="#134e4a" stroke-width="2" stroke-dasharray="4 5"/>${seq.map(s=>{const x=X(s),y=Y(s),nb=seq.filter(o=>o!==s).sort((a,b)=>Math.hypot(X(a)-x,Y(a)-y)-Math.hypot(X(b)-x,Y(b)-y))[0],r=nb?X(nb)>x-1:x>W/2;return`<circle cx="${x}" cy="${y}" r="7" fill="${cc[s.c]}" stroke="#fff" stroke-width="2"/><text x="${x+(r?-11:11)}" y="${y-2}" text-anchor="${r?'end':'start'}" font-size="12" font-weight="700" fill="${cc[s.c]}" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">${esc(s.label)}</text><text x="${x+(r?-11:11)}" y="${y+12}" text-anchor="${r?'end':'start'}" font-size="10" fill="var(--mute)" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">${dr(s)}</text>`}).join('')}</svg>`}
+function crewCard(t){if(!t.groups?.length)return'';const cc=cityColors(t),n=t.days.length,legend={};
+ const bars=t.groups.map(g=>{let h='',i=0;while(i<n){const w=g.where?.[i]||'';let j=i;while(j+1<n&&(g.where?.[j+1]||'')===w)j++;if(w)legend[w]=cc[w];h+=`<i style="grid-column:${i+2}/${j+3};background:${w?cc[w]:'transparent'}" title="${esc(w)}"></i>`;i=j+1}return`<b>${esc(g.short||g.name)}</b>${h}`}).join('');
+ return`<div class="gcard"><h2>👥 The crew</h2>${t.groups.map(g=>`<div class="crew"><span class="gtag">${esc((g.short||g.name).replace(/^Gr(ou)?p\s*/i,''))}</span><div><b>${esc(g.members)}</b><small>${esc(g.plan||'')}</small></div></div>`).join('')}
+ <h2 style="margin-top:14px">📅 Who’s where, when</h2><div class="wgrid" style="grid-template-columns:52px repeat(${n},minmax(0,1fr))"><span></span>${t.days.map((_,i)=>`<small>${fmt(dayDate(t,i),{day:'numeric'})}</small>`).join('')}${bars}</div>
+ <div class="row" style="margin-top:8px;font-size:12px">${Object.entries(legend).map(([w,c])=>`<span><i class="dot" style="background:${c}"></i>${esc(w)}</span>`).join('')}</div></div>`}
+function dayCard(t,di){const d=t.days[di],cc=cityColors(t),c=cc[cityOf(d)]||'#134e4a',dt=dayDate(t,di),its=d.items.filter(i=>i.type==='place');
+ const timed=its.filter(i=>i.time).sort((a,b)=>a.time<b.time?-1:1);
+ const strip=timed.length?`<div class="strip">${timed.slice(0,9).map(i=>`<div><i style="background:${KC[i.kind]||'#0c8a6e'}"></i><b>${t12(i.time)}</b><small style="color:${KC[i.kind]||'inherit'}">${esc(short(i.name))}</small></div>`).join('')}</div>`:'';
+ const rows=d.items.map(it=>{if(it.type==='note')return`<div class="grow-row" style="--k:#adb5bd"><span class="lbl">Note</span><div>${esc(it.text)}</div></div>`;
+  if(it.type==='check')return`<div class="grow-row" style="--k:#adb5bd"><span class="lbl">${esc(it.title||'Checklist')}</span><div>${(it.items||[]).map(x=>esc(x.t)).join(' · ')}</div></div>`;
+  const k=KC[it.kind]||'#0c8a6e',pin=it.lat!=null;
+  return`<div class="grow-row" style="--k:${k}"><span class="lbl" style="color:${k}">${rowLabel(it)}</span><div>${it.time?`<b class="tm">${t12(it.time)}</b> `:''}${pin&&it.kind!=='flight'?`<a class="gpill" href="${grabUrl(it)}">Grab → ${esc(short(it.name))} ↗</a> `:''}${it.flight?`<a class="fpill" target="_blank" rel="noopener" href="https://www.google.com/search?q=${enc(it.flight+' flight status')}">${esc(it.flight)} ↗</a> `:''}<a href="#" class="plink" style="--k:${k}" data-act="placepage" data-id="${it.id}">${esc(it.name)}</a>${it.who?` <span class="mute">· ${esc(it.who)}</span>`:''}${it.desc?`<div class="mute">${esc(it.desc)}</div>`:''}</div></div>`}).join('');
+ const meals=Object.entries(d.meals||{}).filter(([k,m])=>m?.name).map(([k,m])=>`<span class="tag" style="--k:#e8590c">${k}: ${esc(m.name)}</span>`).join(' ');
+ return`<div class="gday" id="day-${di}"><div class="gdate" style="background:${c}"><b>${fmt(dt,{day:'numeric'})}</b><span>${fmt(dt,{weekday:'short'})}</span></div><div class="gbody"><div class="row"><h3>${esc(d.sub||'Day '+(di+1))}</h3>${cityOf(d)?`<span class="tag" style="--k:${c}">${esc(cityOf(d))}</span>`:''}</div>${strip}${rows||'<p class="mute">Nothing planned yet — switch to Edit to add places.</p>'}${meals?`<div style="margin-top:6px">${meals}</div>`:''}</div></div>`}
+const ROOMCHECK=['View from the room','Noise (lift, street, construction)','Bed, mattress, sheets, pillows & blankets','Shower pressure & hot water','Taps: hot and cold water','AC / heating works','TV & remote','Wi-Fi speed','Room clean, no dust','No stains on furniture or bedding','Bathroom, toilet & towels clean'];
+function placePage(t,id){let di=-1,it=null;t.days.forEach((d,i)=>{const f=d.items.find(x=>x.id===id);if(f){it=f;di=i}});if(!it)return'';const k=KC[it.kind]||'#0c8a6e',g=it.guide||{};
+ const li=a=>(a=Array.isArray(a)?a:a?[a]:[]).length?`<ul>${a.map(x=>{const i=x.indexOf(':');return`<li>${i>0&&i<70?`<b style="display:inline">${esc(x.slice(0,i))}:</b>${esc(x.slice(i+1))}`:esc(x)}</li>`}).join('')}</ul>`:'';
+ const d=t.days[di],later=d.items.filter(x=>x.type==='place'&&x.lat!=null&&x!==it&&(x.time||'')>(it.time||'')).slice(0,5);
+ return`<div class="pp"><div class="pphead" style="background:${k}"><div class="row"><span class="tag light">${esc(it.city||'')}</span><span class="tag light">${esc(g.type||KINDS[it.kind]?.[0]||'Place')}</span><span>${fmt(dayDate(t,di),{weekday:'short',day:'numeric',month:'short'})}${it.time?' · '+t12(it.time):''}</span><span class="grow"></span><button class="ghost" style="color:#fff" data-act="closemodal">✕ Close</button></div><h2>${esc(it.name)}</h2>${g.sched||it.desc?`<div class="ppnote">🕘 ${esc(g.sched||it.desc)}</div>`:''}</div>
+ <div class="gcard"><small class="cap" style="color:#d6336c">Navigation</small><div class="row"><a class="btn" style="background:#e03131" target="_blank" rel="noopener" href="${mapsUrl(it)}">📍 Open in Google Maps ↗</a>${it.lat!=null?`<a class="btn" style="background:#2f9e44" href="${grabUrl(it)}">🚕 Book Grab to here ↗</a>`:''}${it.flight?`<a class="btn" style="background:#1c7ed6" target="_blank" rel="noopener" href="https://www.google.com/search?q=${enc(it.flight+' flight status')}">✈ ${esc(it.flight)} live status ↗</a>`:''}</div></div>
+ ${g.pop?.length?`<div class="gcard"><h3>⭐ Most popular, bestsellers & must-try</h3>${li(g.pop)}</div>`:''}
+ ${g.tips?.length?`<div class="gcard" style="background:#fff8e6;border-color:#f5d68a"><h3 style="color:#b45309">⚠️ Things to take care of</h3>${li(g.tips)}</div>`:''}
+ ${(g.sections||[]).map(s=>{const[h,a]=Array.isArray(s)?s:[s.h,s.items];return`<div class="gcard"><h3>${esc(h)}</h3>${li(a)}</div>`}).join('')}
+ ${it.kind==='stay'?`<div class="gcard" style="background:#f1f5fb"><h3 style="color:#1c4e9b">☑️ Room & check-in inspection</h3><div class="cl2">${ROOMCHECK.map(x=>`<label><input type="checkbox"> ${x}</label>`).join('')}</div></div>`:''}
+ <div class="gcard"><small class="cap" style="color:#e03131">▶ YouTube video</small><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${enc(it.name+' '+(it.city||''))}">${esc(it.name)} — video tour ↗</a></div>
+ ${later.length?`<div class="gcard" style="background:#eefbf3;border-color:#b2f2bb"><small class="cap" style="color:#2f9e44">Next stop by Grab</small><div class="row">${later.map(x=>`<a class="gpill" href="${grabUrl(x)}">Grab → ${esc(short(x.name))}${x.time?' ('+t12(x.time)+')':''} ↗</a>`).join('')}</div></div>`:''}</div>`}
+function bookings(t){const first=dayDate(t,0),last=dayDate(t,t.days.length-1),cc=cityColors(t);
+ const s=new Date(first);s.setDate(s.getDate()-((s.getDay()+6)%7));const e=new Date(last);e.setDate(e.getDate()+(6-(e.getDay()+6)%7));const cells=[];
+ for(const d=new Date(s);d<=e;d.setDate(d.getDate()+1)){const i=Math.round((d-first)/864e5),day=t.days[i];cells.push(`<div class="cal" style="${day?`background:color-mix(in srgb,${cc[cityOf(day)]||'#134e4a'} 14%,transparent);border-color:${cc[cityOf(day)]||'#134e4a'}`:''}"><b>${d.getDate()}</b>${day?`<small>${esc((day.sub||'').split(/[·—]/)[0])}</small>`:''}</div>`)}
+ const fl=t.res.filter(r=>r.type==='Flight').sort((a,b)=>a.when<b.when?-1:1),st=t.res.filter(r=>r.type==='Lodging').sort((a,b)=>a.when<b.when?-1:1),ot=t.res.filter(r=>!['Flight','Lodging'].includes(r.type));
+ const when=r=>r.when?fmt(new Date(r.when),{day:'numeric',month:'short'}):'';
+ return`<div class="gcard"><h2>📅 ${fmt(first,{month:'long',year:'numeric'})} at a glance</h2><div class="calg">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<small>${x}</small>`).join('')}${cells.join('')}</div></div>
+ ${fl.length?`<div class="gcard"><h2>✈️ Flights <small class="mute">tap blue pills for live status</small></h2><div style="overflow-x:auto"><table class="gt"><tr><th>Date</th><th>Route</th><th>Who</th><th>Time</th><th>Ref / PNR</th><th>Live</th></tr>${fl.map(r=>`<tr><td>${when(r)}</td><td><b>${esc(r.title)}</b></td><td>${esc(r.who||'')}</td><td>${esc(r.notes||'')}</td><td>${esc(r.conf||'')}</td><td>${(r.flights||[]).map(f=>`<a class="fpill" target="_blank" rel="noopener" href="https://www.google.com/search?q=${enc(f+' flight status')}">${esc(f)} ↗</a>`).join(' ')}</td></tr>`).join('')}</table></div></div>`:''}
+ ${st.length?`<div class="gcard"><h2>🏨 Stays</h2><table class="gt"><tr><th>Check-in</th><th>Property</th><th>Details</th><th>Ref</th></tr>${st.map(r=>`<tr><td>${when(r)}</td><td><a class="plink" style="--k:#8e44ad" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${enc(r.title)}">${esc(r.title)}</a></td><td>${esc(r.notes||'')}</td><td>${esc(r.conf||'')}</td></tr>`).join('')}</table></div>`:''}
+ ${ot.length?`<div class="gcard"><h2>🎟️ Other bookings</h2><table class="gt">${ot.map(r=>`<tr><td>${when(r)}${r.when?.length>10?' '+t12(r.when.slice(11,16)):''}</td><td><b>${esc(r.title)}</b></td><td>${esc(r.notes||'')}</td><td>${esc(r.conf||'')}</td></tr>`).join('')}</table></div>`:''}
+ ${t.sections.length?`<h2>✅ Checklists & tips</h2><div class="g2">${t.sections.map(s=>`<div class="gcard">${checklist(s)}</div>`).join('')}</div>`:''}
+ <p class="mute">Add or edit bookings and lists from the Overview tab.</p>`}
 // ---------- near me ----------
 let HERE=null;
 function nowSuggest(t,me){const now=new Date(),out=[],H=now.getHours()+now.getMinutes()/60;
@@ -160,11 +249,11 @@ const side=document.getElementById('side');
 function render(){const t=T();
  document.getElementById('tripSel').innerHTML=S.trips.map(x=>`<option value="${x.id}" ${x.id===t.id?'selected':''}>${esc(x.name)}</option>`).join('');
  const end=dayDate(t,t.days.length-1);
- let h=`<div class="card" style="margin-top:16px"><input data-tf="name" value="${esc(t.name)}" style="width:100%;font-size:22px;font-weight:700;border:0;background:none;padding:0">
+ let h=guideHero(t)+`<div class="card"><input data-tf="name" value="${esc(t.name)}" style="width:100%;font-size:22px;font-weight:700;border:0;background:none;padding:0">
  <div class="row" style="margin-top:6px"><span class="mute">📅 ${fmt(dayDate(t,0),{month:'short',day:'numeric'})} – ${fmt(end,{month:'short',day:'numeric',year:'numeric'})} · ${t.days.length} days · ${esc(t.dest)}</span><span class="grow"></span>
  ${t.travelers.map(n=>`<span class="num" title="${esc(n)}" style="background:var(--hero)">${esc(n[0]||'?').toUpperCase()}</span>`).join('')}</div></div>
- <div class="tabs">${[['overview','Overview'],['itinerary','Itinerary'],['explore','Explore'],['budget','Budget'],['journal','Journal']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
- h+=({overview,itinerary,explore,budget,journal})[S.tab](t);
+ <div class="tabs">${[['overview','Overview'],['itinerary','Itinerary'],['bookings','Bookings'],['explore','Explore'],['budget','Budget'],['journal','Journal']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
+ h+=({overview,itinerary,bookings,explore,budget,journal})[S.tab](t);
  side.innerHTML=h;drawMap();if(HERE&&S.tab==='overview'){const n=document.getElementById('near');if(n)n.innerHTML=nowSuggest(t,HERE)}if(S.tab==='explore')loadExplore(t)}
 
 function searchBox(target,ph){return`<div class="row"><input class="grow" data-q="${target}" placeholder="${ph}"><button data-act="search" data-target="${target}">Search</button></div><div class="results" id="res-${target}"></div>`}
@@ -175,7 +264,8 @@ function overview(t){const st=steps(t),done=st.filter(s=>s[2]).length,lvl=done<4
  if(!t.hideSteps)h+=`<div class="card"><div class="row"><span>Roamly level: <b style="display:inline;color:var(--acc)">${lvl}</b></span><span class="grow"></span><span class="mute">${done} of 12</span></div><div class="bar" style="margin:8px 0 10px"><i style="width:${done/12*100}%"></i></div>
  <div class="steps">${st.filter((s,i)=>!t.skipped.includes(i)).map(s=>{const i=st.indexOf(s);return`<div class="step ${s[2]?'done':''}"><b>${s[2]?'✓ ':''}${s[0]}</b><div class="mute">${s[1]}</div><div class="row" style="margin-top:6px"><button class="ghost" data-act="skip" data-i="${i}">Skip</button><span class="grow"></span>${s[2]?'':`<button class="ghost" style="color:var(--acc)" data-act="go" data-to="${s[3]}">Start</button>`}</div></div>`}).join('')}</div>
  <button class="ghost" data-act="hidesteps">Hide steps</button></div>`;
- if(t.groups?.length){const days=t.days.map((_,i)=>fmt(dayDate(t,i),{day:'numeric'}));const CC={};const pal=['#f4a261','#e76f51','#2a9d8f','#457b9d','#8e44ad','#e9c46a'];
+ h+=`<div class="g2"><div class="gcard"><h2>🗺️ The route</h2>${routeSvg(t)}</div>${crewCard(t)}</div><div style="height:14px"></div>`;
+ if(false&&t.groups?.length){const days=t.days.map((_,i)=>fmt(dayDate(t,i),{day:'numeric'}));const CC={};const pal=['#f4a261','#e76f51','#2a9d8f','#457b9d','#8e44ad','#e9c46a'];
  h+=`<h2>👥 The crew</h2><div class="card">${t.groups.map(g=>`<div style="margin-bottom:8px"><b>${esc(g.name)}</b> <span>${esc(g.members)}</span><small style="display:block">${esc(g.plan||'')}</small></div>`).join('')}
  ${t.groups.some(g=>g.where)?`<div class="scroll" style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12px;margin-top:6px"><tr><td></td>${days.map(d=>`<td style="padding:2px 4px;text-align:center">${d}</td>`).join('')}</tr>
  ${t.groups.map(g=>`<tr><td style="padding:2px 6px;white-space:nowrap">${esc(g.short||g.name)}</td>${(g.where||[]).map(w=>{const col=w?(CC[w]??=pal[Object.keys(CC).length%pal.length]):'transparent';return`<td title="${esc(w)}" style="background:${col};min-width:22px;height:18px;border:1px solid var(--card)"></td>`}).join('')}</tr>`).join('')}</table>
@@ -202,7 +292,10 @@ function guide(g){if(!g)return'';const li=a=>(a=Array.isArray(a)?a:a?[a]:[]).len
  return`<details style="margin:4px 0"><summary style="cursor:pointer;color:var(--acc);font-weight:600">${g.icon||'📖'} ${esc(g.label||'Guide')}${g.type?' · '+esc(g.type):''}</summary>${g.sched?`<p class="mute" style="margin:4px 0">${esc(g.sched)}</p>`:''}
  ${g.pop?.length?`<b>⭐ Must-try & popular</b>${li(g.pop)}`:''}${g.tips?.length?`<b>⚠️ Tips & cautions</b>${li(g.tips)}`:''}
  ${(g.sections||[]).map(s=>{const[h,it]=Array.isArray(s)?s:[s.h,s.items];return`<b>${esc(h)}</b>${li(it)}`}).join('')}</details>`}
-function itinerary(t){const used=new Set(t.days.flatMap(d=>d.items.map(i=>i.kind)).filter(Boolean));
+function itinerary(t){const sw=`<div class="row" style="margin-bottom:12px"><div class="seg"><button data-act="ivmode" data-m="guide" class="${S.iv!=='edit'?'on':''}">📖 Guide view</button><button data-act="ivmode" data-m="edit" class="${S.iv==='edit'?'on':''}">✏️ Edit</button></div><span class="grow"></span><span class="row" style="font-size:12px">${Object.entries(KINDS).map(([k,v])=>`<span><i class="dot" style="background:${KC[k]}"></i>${v[0]}</span>`).join('')}</span></div>`;
+ if(S.iv!=='edit')return sw+`<div class="chips" style="margin-bottom:10px">${t.days.map((d,i)=>`<button class="pill" data-act="jump" data-i="${i}">${fmt(dayDate(t,i),{weekday:'short',day:'numeric'})}</button>`).join('')}</div>`+t.days.map((_,i)=>dayCard(t,i)).join('');
+ return sw+itineraryEdit(t)}
+function itineraryEdit(t){const used=new Set(t.days.flatMap(d=>d.items.map(i=>i.kind)).filter(Boolean));
  let h=(used.size?`<div class="row" style="font-size:12px;gap:12px;margin-bottom:8px">${Object.entries(KINDS).filter(([k])=>used.has(k)).map(([k,v])=>`<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${v[1]}"></span> ${v[0]}</span>`).join('')}</div>`:'')+`<div class="chips">${t.days.map((d,i)=>`<button class="pill" data-act="jump" data-i="${i}">${fmt(dayDate(t,i),{weekday:'short',month:'numeric',day:'numeric'})}</button>`).join('')}</div>`;
  t.days.forEach((d,di)=>{const c=COLORS[di%COLORS.length];let n=0,prev=null;
   h+=`<div class="day" id="day-${di}" data-day="${di}" style="margin-top:18px"><div class="dayhead"><h3 style="color:${c}">${fmt(dayDate(t,di),{weekday:'short',month:'numeric',day:'numeric'})}</h3><input class="grow" data-f="sub" data-id="${d.id}" value="${esc(d.sub)}" placeholder="Add subheading" style="border:0;background:none"><button class="ghost" data-act="delday" data-i="${di}">✕</button></div>
@@ -259,7 +352,7 @@ function journal(t){const today=new Date(ymd(new Date())+'T00:00'),start=dayDate
 
 // ---------- modals ----------
 const M=document.getElementById('modal'),MB=document.getElementById('mbody');
-const modal=h=>{MB.innerHTML=h+`<div class="row" style="margin-top:10px" id="mfoot"></div>`;M.hidden=false};
+const modal=h=>{MB.className="card";MB.innerHTML=h+`<div class="row" style="margin-top:10px" id="mfoot"></div>`;M.hidden=false};
 M.onclick=e=>{if(e.target===M)M.hidden=true};
 function settingsModal(t){modal(`<h3>Trip settings</h3><label class="f">Trip name<input id="s-name" value="${esc(t.name)}"></label><label class="f">Destination<input id="s-dest" value="${esc(t.dest)}"></label>
  <div class="row"><label class="f grow">Start date<input type="date" id="s-start" value="${t.start}"></label><label class="f grow">Days<input type="number" min="1" max="60" id="s-days" value="${t.days.length}"></label><label class="f grow">Currency<select id="s-cur">${['₹','$','€','£','¥','฿','₫'].map(c=>`<option ${c===t.currency?'selected':''}>${c}</option>`).join('')}</select></label></div>
@@ -315,6 +408,9 @@ async function joinTrip(j){const {u,id}=JSON.parse(new TextDecoder().decode(unb6
 // ---------- actions ----------
 const addPlace=(t,target,p)=>{p={id:uid(),type:'place',time:'',note:'',...p};if(target==='saved')t.saved.push(p);else t.days[+target.replace('day','')].items.push(p)};
 const A={
+ ivmode:(t,el)=>{S.iv=el.dataset.m},
+ placepage:(t,el)=>{const b=document.getElementById('mbody');b.className='card wide';b.innerHTML=placePage(t,el.dataset.id);M.hidden=false;M.scrollTop=0;return'skip'},
+ closemodal:()=>{M.hidden=true;document.getElementById('mbody').className='card';return'skip'},
  nearme:(t)=>{const el=document.getElementById('near');if(!navigator.geolocation){el.textContent='This browser cannot share location.';return'async'}
   el.textContent='Finding you…';navigator.geolocation.getCurrentPosition(p=>{HERE={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};render()},
   e=>{el.innerHTML=e.code===1?'Location is blocked. On iPhone: Settings → Privacy → Location Services → Safari Websites → While Using. On Android: tap the lock icon in the address bar → Permissions → Location.':'Could not get your location ('+esc(e.message)+'). Try again outdoors or turn on GPS.'},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});return'async'},
