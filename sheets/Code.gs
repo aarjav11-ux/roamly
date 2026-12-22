@@ -132,4 +132,4 @@ function writeReadable_(t) {
 }
 
 // Run this once from the editor (Run ▶) to let the script send login-code emails.
-function authorize() { MailApp.getRemainingDailyQuota(); }
+function authorize() { MailApp.getRemainingDailyQuota(); UrlFetchApp.fetch('https://www.google.com', { muteHttpExceptions: true }); }
