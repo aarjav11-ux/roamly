@@ -70,6 +70,7 @@ body{background:var(--cream);font-family:Inter,system-ui,-apple-system,sans-seri
 #side h2{font-size:19px;font-weight:700;color:var(--g1,#134e4a);margin:26px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}.gcard h2{border:0!important;padding:0!important;margin:0 0 10px!important}
 @media (min-width:1100px){main{grid-template-columns:minmax(560px,1fr) minmax(380px,38%)}#side{padding:0 28px 60px}.tabs{margin:0 -28px 8px;padding-left:28px;padding-right:28px}}
 .kbtn{display:inline-block;background:#ff5b00;color:#fff!important;font-weight:600;font-size:12px;padding:5px 10px;border-radius:99px;text-decoration:none;white-space:nowrap}.kadd{font-size:12px;color:#ff5b00!important;padding:3px 6px}.kedit{font-size:11px;padding:2px 4px}
+.tabs button{white-space:nowrap;flex:none}
 </style>
 </head>
 <body>
@@ -406,7 +407,7 @@ const DFLIB={
 const IN_ALLOW=[['Goods','About ₹50,000 of goods per adult, duty free (not for infants)'],['Alcohol','Up to 2 litres of alcohol or wine per adult'],['Cigarettes','Up to 100 cigarettes or 25 cigars'],['Gold','Separate limits for gold jewellery depending on stay abroad'],['Cash','Declare foreign cash over US$5,000, or over US$10,000 in total']];
 function tripAirports(t){const seen=[];(t.res||[]).filter(r=>r.type==='Flight').sort((a,b)=>(a.when||'')<(b.when||'')?-1:1).forEach(r=>{(r.title.match(/\b[A-Z]{3}\b/g)||[]).forEach(c=>{if(AIRPORTS[c]&&!seen.includes(c))seen.push(c)})});return seen}
 function dutyfree(t){t.dflist??=[];const ap=tripAirports(t),home=t.home||'India',homeCode=home==='India'?'IN':'';
- const countries=[...new Set(ap.map(c=>AIRPORTS[c][1]))].filter(c=>DFLIB[c]);
+ const countries=[...new Set(ap.map(c=>AIRPORTS[c][1]))].filter(c=>DFLIB[c]&&c!==homeCode);
  if(!countries.length)countries.push(...Object.keys(DFLIB).filter(k=>new RegExp(DFLIB[k].name.split(' ')[0],'i').test(t.dest)));
  const want=new Set(t.dflist.map(x=>x.t));const f=S.dff||'';
  let h=`<div class="gcard" style="margin-top:14px"><small class="mute">DUTY-FREE SHOPPING</small><div style="font-size:20px;font-weight:800">What’s worth buying on the way out</div>
@@ -419,7 +420,7 @@ function dutyfree(t){t.dflist??=[];const ap=tripAirports(t),home=t.home||'India'
  h+=`<div class="row" style="gap:6px;margin-top:14px">${[['','All'],['food','Food'],['gift','Gifts'],['beauty','Beauty'],['alcohol','Alcohol']].map(([k,l])=>`<button class="pill" data-act="dff" data-k="${k}" style="${f===k?'background:var(--acc);color:#fff':''}">${l}</button>`).join('')}</div>`;
  for(const c of [...countries,...(homeCode&&!countries.includes(homeCode)?[homeCode]:[])]){const L=DFLIB[c],codes=ap.filter(a=>AIRPORTS[a][1]===c);
   h+=`<h2>${L.flag} ${esc(L.name)}${codes.length?` <small class="mute">${codes.join(', ')}</small>`:''}</h2><div class="gcard"><div class="mute" style="font-size:13px;margin-bottom:8px">💡 ${esc(L.tip)}</div>
-   ${L.items.filter(i=>!f||i[3]===f).map(([e,n,d])=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line);align-items:flex-start"><span style="font-size:22px">${e}</span><div class="grow"><b>${esc(n)}</b><small>${esc(d)}</small></div>${want.has(n)?'<small class="mute">✓ on list</small>':`<button class="ghost" style="color:var(--acc)" data-act="dfwant" data-c="${c}" data-n="${esc(n)}">＋ List</button>`}</div>`).join('')||'<div class="mute">Nothing in this category.</div>'}</div>`}
+   ${L.items.filter(i=>!f||i[3]===f).map(([e,n,d])=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line);align-items:flex-start"><span style="font-size:22px">${e}</span><div class="grow"><b style="display:block">${esc(n)}</b><small style="display:block">${esc(d)}</small></div>${want.has(n)?'<small class="mute">✓ on list</small>':`<button class="ghost" style="color:var(--acc)" data-act="dfwant" data-c="${c}" data-n="${esc(n)}">＋ List</button>`}</div>`).join('')||'<div class="mute">Nothing in this category.</div>'}</div>`}
  if(homeCode==='IN')h+=`<h2>🇮🇳 What you can bring into India duty free</h2><div class="gcard"><table class="gt">${IN_ALLOW.map(([a,b])=>`<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}</table><small class="mute">Summary only; check Indian Customs before buying a lot.</small></div>`;
  h+=`<p class="mute" style="font-size:12px;margin-top:10px">Liquids over 100 ml bought before a connecting flight must stay sealed in the duty-free bag with the receipt.</p>`;
  return h}
