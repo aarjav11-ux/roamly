@@ -97,7 +97,7 @@ if(!S){const t=mkTrip('Weekend in Lisbon','Lisbon','2027-03-12',3);t.currency='�
  t.days[1].items=[{id:uid(),type:'note',text:'Wear comfy shoes, Alfama is hilly.'},{id:uid(),type:'place',name:'Alfama',lat:38.7114,lng:-9.13,time:'09:30',note:''},{id:uid(),type:'place',name:'São Jorge Castle',lat:38.7139,lng:-9.1335,time:'11:30',note:''}];
  t.expenses=[{id:uid(),what:'Flights',amt:240,cat:'Transport',date:'2027-01-10',paidBy:'You'},{id:uid(),what:'Hotel',amt:360,cat:'Lodging',date:'2027-01-12',paidBy:'You'}];t.budget=1000;
  S={trips:[t],cur:t.id,tab:'overview'}}
-S.trips.forEach(migrate);S.tab=['overview','itinerary','bookings','guides','explore','budget','journal'].includes(S.tab)?S.tab:'overview';
+S.trips.forEach(migrate);S.tab=['overview','itinerary','bookings','guides','prep','explore','budget','journal'].includes(S.tab)?S.tab:'overview';
 const T=()=>S.trips.find(t=>t.id===S.cur)||S.trips[0];
 const dayDate=(t,i)=>{const d=new Date(t.start+'T00:00');d.setDate(d.getDate()+i);return d};
 const fmt=(d,o)=>d.toLocaleDateString(undefined,o);
@@ -194,7 +194,7 @@ function bookings(t){const first=dayDate(t,0),last=dayDate(t,t.days.length-1),cc
  ${fl.length?`<div class="gcard"><h2>✈️ Flights <small class="mute">tap blue pills for live status</small></h2><div style="overflow-x:auto"><table class="gt"><tr><th>Date</th><th>Route</th><th>Who</th><th>Time</th><th>Ref / PNR</th><th>Live</th></tr>${fl.map(r=>`<tr><td>${when(r)}</td><td><b>${esc(r.title)}</b></td><td>${esc(r.who||'')}</td><td>${esc(r.notes||'')}</td><td>${esc(r.conf||'')}</td><td>${(r.flights||[]).map(f=>`<a class="fpill" target="_blank" rel="noopener" href="https://www.google.com/search?q=${enc(f+' flight status')}">${esc(f)} ↗</a>`).join(' ')}</td>${act(r)}</tr>`).join('')}</table></div></div>`:''}
  ${st.length?`<div class="gcard"><h2>🏨 Stays</h2><table class="gt"><tr><th>Check-in</th><th>Property</th><th>Details</th><th>Ref</th></tr>${st.map(r=>`<tr><td>${when(r)}</td><td><a class="plink" style="--k:#8e44ad" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${enc(r.title)}">${esc(r.title)}</a></td><td>${esc(r.notes||'')}</td><td>${esc(r.conf||'')}</td>${act(r)}</tr>`).join('')}</table></div>`:''}
  ${ot.length?`<div class="gcard"><h2>🎟️ Other bookings</h2><table class="gt">${ot.map(r=>`<tr><td>${when(r)}${r.when?.length>10?' '+t12(r.when.slice(11,16)):''}</td><td><b>${esc(r.title)}</b></td><td>${esc(r.notes||'')}</td><td>${esc(r.conf||'')}</td><td>${klookBtn(r,'res')}</td>${act(r)}</tr>`).join('')}</table></div>`:''}
- ${t.sections.length?`<h2>✅ Checklists & tips</h2><div class="g2">${t.sections.map(s=>`<div class="gcard">${checklist(s)}</div>`).join('')}</div>`:''}
+ 
  <p class="mute">Add or edit bookings and lists from the Overview tab.</p>`}
 function rich(x){const i=String(x).indexOf(':');return i>0&&i<80?`<b style="display:inline">${esc(x.slice(0,i))}:</b>${esc(x.slice(i+1))}`:esc(x)}
 const TAGC={flight:'#1c7ed6',food:'#e8590c',grab:'#2f9e44',outfit:'#8e44ad',warn:'#e03131',info:'#0c8a6e'};
@@ -234,7 +234,7 @@ function timeNow(t){const now=NOWAT?new Date(NOWAT):new Date(),H=now.getHours()+
  const row=(x,lbl)=>`<div class="item" style="border-left:3px solid ${KC[x.kind]||'#0c8a6e'};padding-left:10px"><div class="grow"><small style="color:var(--mute);font-weight:700;letter-spacing:.06em">${lbl}</small><b>${esc(x.time)} · ${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small>`:''}</div>${x.guide?`<button class="ghost" data-act="placepage" data-id="${x.id}">Guide ›</button>`:''}</div>`;
  const fd=(i,o)=>fmt(dayDate(t,i),o||{weekday:'long',day:'numeric',month:'short'});
  if(di<0){const d0=t.days[0],first=d0.items.filter(x=>x.type==='place'&&x.time).sort((a,b)=>mm(a)-mm(b))[0];
-  return`<div>🗓️ <b style="display:inline">${-di===1?'Trip starts tomorrow':`Trip starts in ${-di} days`}</b> (${fd(0)}).</div>${first?row(first,'FIRST UP'):''}<small class="mute">${-di<=3?'Time to pack: check the Guides tab for checklists and outfits.':'Use Bookings to check flights and stays are confirmed.'}</small>`}
+  return`<div>🗓️ <b style="display:inline">${-di===1?'Trip starts tomorrow':`Trip starts in ${-di} days`}</b> (${fd(0)}).</div>${first?row(first,'FIRST UP'):''}<small class="mute">${-di<=3?'Time to pack: open the Travel prep tab.':'Use Bookings to check flights and stays are confirmed.'}</small>`}
  if(di>=t.days.length)return`<div>🏁 The trip is over (ended ${fd(t.days.length-1)}). Check who still owes whom in the Budget tab.</div>`;
  const d=t.days[di],its=d.items.filter(x=>x.type==='place'&&x.time).sort((a,b)=>mm(a)-mm(b));
  const cur=[...its].reverse().find(x=>mm(x)<=H),nx=its.find(x=>mm(x)>H),later=its.filter(x=>mm(x)>H).slice(1,4);
@@ -311,8 +311,8 @@ function render(){const t=T();if(S.tab==='journal')S.tab='overview';if(S.tab==='
  const end=dayDate(t,t.days.length-1);
  const ppl=`<span class="row" style="gap:3px">${t.travelers.slice(0,8).map(n=>`<span class="num" title="${esc(n)}">${esc(n[0]||'?').toUpperCase()}</span>`).join('')}${t.travelers.length>8?`<small>+${t.travelers.length-8}</small>`:''}</span>`;
  let h=S.tab==='overview'?guideHero(t):`<div class="tbar"><div class="grow"><b>${esc(t.name)}</b><small>${fmt(dayDate(t,0),{month:'short',day:'numeric'})} – ${fmt(end,{month:'short',day:'numeric',year:'numeric'})} · ${t.days.length} days · ${esc(t.dest)}</small></div>${ppl}<button class="ghost" data-act="settings">✏️</button></div>`;
- h+=`<div class="tabs">${[['overview','Overview'],['itinerary','Itinerary'],['bookings','Bookings'],['guides','Guides'],['budget','Budget']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
- h+=({overview,itinerary,bookings,guides,explore,budget,journal})[S.tab](t);
+ h+=`<div class="tabs">${[['overview','Overview'],['itinerary','Itinerary'],['bookings','Bookings'],['prep','Travel prep'],['guides','Guides'],['budget','Budget']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
+ h+=({overview,itinerary,bookings,prep,guides,explore,budget,journal})[S.tab](t);
  side.innerHTML=h;drawMap();acct();if(HERE&&S.tab==='overview'){const n=document.getElementById('near');if(n)n.innerHTML=nowSuggest(t,HERE)}if(S.tab==='explore')loadExplore(t)}
 
 // Google Maps links → {name, lat, lng}
@@ -349,9 +349,22 @@ function overview(t){const st=steps(t),done=st.filter(s=>s[2]).length,lvl=done<4
  <h2>Notes</h2><div class="card"><textarea data-tf="notes" rows="4" placeholder="Write or paste general notes here, e.g. how to get around, local tips, reminders">${esc(t.notes)}</textarea></div>
  <h2>Places to visit</h2><div class="card">${searchBox('saved','Add a place, e.g. Ben Thanh Market')}
  ${t.saved.map(p=>`<div class="item"><div class="grow"><b>${esc(p.name)}</b><input data-f="note" data-id="${p.id}" value="${esc(p.note||'')}" placeholder="Add note" style="width:100%;margin-top:4px"></div><select data-act="assign" data-id="${p.id}"><option value="">Add to day…</option>${t.days.map((_,i)=>`<option value="${i}">Day ${i+1}</option>`).join('')}</select><button class="ghost" data-act="del" data-id="${p.id}">✕</button></div>`).join('')||'<div class="mute" style="margin-top:8px">No places saved yet.</div>'}</div>`;
- t.sections.forEach(s=>{h+=`<div class="card" style="margin-top:18px"><div class="row"><input class="grow" data-f="title" data-id="${s.id}" value="${esc(s.title)}" placeholder="(Untitled)" style="font-size:17px;font-weight:600;border:0;background:none;padding:0"><button class="ghost" data-act="del" data-id="${s.id}">Delete</button></div>${checklist(s)}</div>`});
- h+=`<button class="pill" data-act="addsection">+ Add a new section</button>`;return h}
+ return h}
 
+const PREPG=[['🧳 Packing','pack|cloth|electron|groom|personal care|health|medicine|flight bag|airline|outfit|also pack|essentials|miscellan'],['✅ Before you go','decision|to-do|todo|document|money|card|grab|visa|insurance|book'],['📖 Good to know','']];
+function prepGroup(s){const ti=(s.title||'').toLowerCase();if(!ti)return PREPG[0][0];for(const[g,re]of PREPG)if(!re||new RegExp(re).test(ti))return g}
+function prep(t){const all=t.sections.flatMap(s=>s.items),done=all.filter(x=>x.done).length,f=S.pf||'';
+ const daysTo=Math.round((dayDate(t,0)-new Date(ymd(new Date())+'T00:00'))/864e5);
+ let h=`<div class="gcard" style="margin-top:14px"><div class="row"><div class="grow"><small class="mute">TRAVEL PREPARATION</small><div style="font-size:24px;font-weight:800">${done} of ${all.length} done</div><small class="mute">${daysTo>0?`${daysTo} day${daysTo===1?'':'s'} until the trip`:daysTo>-t.days.length?'Trip in progress':'Trip is over'}</small></div>
+  <div style="text-align:right"><button data-act="addsection">＋ New checklist</button><br><button class="ghost" style="margin-top:4px;font-size:12px" data-act="prepreset">↺ Untick all</button></div></div><div class="bar" style="margin-top:10px"><i style="width:${all.length?done/all.length*100:0}%"></i></div>
+  <div class="row" style="margin-top:10px;gap:6px">${['','todo'].map(k=>`<button class="pill ${f===k?'on':''}" data-act="pf" data-k="${k}" style="${f===k?'background:var(--acc);color:#fff':''}">${k?'Only still to do':'Show everything'}</button>`).join('')}</div></div>`;
+ const pg=(t.pages||[]).filter(p=>/pack|baggage|matrix|kit|vault/i.test(p.title));
+ if(pg.length)h+=`<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${pg.map(p=>`<button class="pill" data-act="gpage" data-id="${p.id}">📄 ${esc(p.title)}</button>`).join('')}</div>`;
+ for(const[g]of PREPG){const ss=t.sections.filter(s=>prepGroup(s)===g);if(!ss.length)continue;
+  h+=`<h2>${g}</h2><div class="g2">${ss.map(s=>{const n=s.items.length,d=s.items.filter(x=>x.done).length,its=f==='todo'?{...s,items:s.items.filter(x=>!x.done)}:s;
+   return`<div class="gcard"><div class="row"><input class="grow" data-f="title" data-id="${s.id}" value="${esc(s.title)}" placeholder="Checklist name" style="font-size:15px;font-weight:700;border:0;background:none;padding:0;color:var(--g1)"><small class="mute" style="white-space:nowrap">${d}/${n}</small><button class="ghost" data-act="delsec" data-id="${s.id}" title="Delete checklist">🗑</button></div><div class="bar" style="margin:6px 0"><i style="width:${n?d/n*100:0}%"></i></div>${checklist(its)}</div>`}).join('')}</div>`}
+ if(!t.sections.length)h+=`<div class="mute" style="margin-top:12px">No checklists yet. Tap “New checklist” to start a packing list.</div>`;
+ return h}
 function checklist(c){return`<div class="cl" style="margin-top:6px">${c.items.map(x=>`<label><input type="checkbox" data-f="done" data-id="${x.id}" ${x.done?'checked':''}><span class="grow ${x.done?'done':''}">${esc(x.t)}</span><button class="ghost" data-act="del" data-id="${x.id}">✕</button></label>`).join('')}
  <div class="row"><input class="grow" data-additem="${c.id}" placeholder="Add an item and press Enter"></div></div>`}
 
@@ -610,7 +623,7 @@ const A={
  del:(t,el)=>{const r=locate(t,el.dataset.id);if(r)r[0].splice(r[1],1)},
  react:(t,el)=>{const it=get(el.dataset.id);it.react??={};it.react[el.dataset.e]=!it.react[el.dataset.e]},
  skip:(t,el)=>t.skipped.push(+el.dataset.i),hidesteps:t=>t.hideSteps=true,
- go:(t,el)=>{const to=el.dataset.to;if(to==='section')A.addsection(t);else if(to==='res')A.addres(t,{dataset:{type:'Flight'}});else if(to==='settings'||to==='share')return A[to](t);else S.tab=to},
+ go:(t,el)=>{const to=el.dataset.to;if(to==='section'){S.tab='prep';A.addsection(t)}else if(to==='res')A.addres(t,{dataset:{type:'Flight'}});else if(to==='settings'||to==='share')return A[to](t);else S.tab=to},
  addres:(t,el)=>{resModal(el.dataset.type);return'skip'},
  restype:(t,el)=>{const g=id=>document.getElementById(id)?.value,cur={title:g('r-title'),when:g('r-when'),conf:g('r-conf'),who:g('r-who'),cost:+g('r-cost')||0,notes:g('r-notes'),klook:g('r-klook'),flights:(g('r-flights')||'').split(',').map(x=>x.trim()).filter(Boolean)};
   const id=document.querySelector('[data-act=saveres]').dataset.id,old=id?t.res.find(x=>x.id===id):{};resModal(el.dataset.type,{...old,...cur,type:el.dataset.type});return'skip'},
@@ -623,7 +636,10 @@ const A={
   if(document.getElementById('r-klook')){if(v('r-klook'))r.klook=v('r-klook');else delete r.klook}
   const done=()=>{if(!old){t.res.push(r);if(r.cost&&document.getElementById('r-exp')?.checked)t.expenses.push({id:uid(),what:r.title||r.type,amt:r.cost,cat:r.type==='Lodging'?'Lodging':r.type==='Restaurant'?'Food':'Transport',date:(r.when||ymd(new Date())).slice(0,10),paidBy:t.travelers[0]})}M.hidden=true;save();render()};
   if(f&&f.size<=1e6){const rd=new FileReader();rd.onload=()=>{r.file=rd.result;r.fileName=f.name;done()};rd.readAsDataURL(f);return'async'}if(f)alert('File is over 1 MB, saved without it.');done();return'async'},
- addsection:t=>t.sections.push({id:uid(),title:'',items:[]}),
+ addsection:t=>{t.sections.unshift({id:uid(),title:'',items:[]});S.tab='prep';S.pf=''},
+ delsec:(t,el)=>{const x=t.sections.find(s=>s.id===el.dataset.id);if(!x||!confirm(`Delete the checklist "${x.title||'Untitled'}"?`))return'skip';t.sections=t.sections.filter(s=>s!==x)},
+ prepreset:t=>{if(!confirm('Untick every item in every checklist?'))return'skip';t.sections.forEach(s=>s.items.forEach(x=>x.done=false))},
+ pf:(t,el)=>{S.pf=el.dataset.k},
  assign:(t,el)=>{if(el.value==='')return'skip';const i=t.saved.findIndex(p=>p.id===el.dataset.id);t.days[+el.value].items.push({...t.saved.splice(i,1)[0],type:'place'})},
  jump:(t,el)=>{document.getElementById('day-'+el.dataset.i).scrollIntoView({behavior:'smooth'});return'skip'},
  addnote:(t,el)=>t.days[el.dataset.i].items.push({id:uid(),type:'note',text:''}),
