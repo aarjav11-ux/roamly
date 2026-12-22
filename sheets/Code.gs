@@ -68,6 +68,18 @@ function doGet(e) {
   const p = e.parameter;
   if (p.otp === 'request') return json_(requestCode_(p.email));
   if (p.otp === 'verify') return json_(verifyCode_(p.email, p.code));
+  if (p.resolve) {                                   // expand maps.app.goo.gl short links
+    const u = String(p.resolve);
+    if (!/^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co)\//.test(u)) return json_({ ok: false, error: 'not_maps' });
+    let cur = u;
+    for (let i = 0; i < 5; i++) {
+      const r = UrlFetchApp.fetch(cur, { followRedirects: false, muteHttpExceptions: true });
+      const loc = r.getHeaders()['Location'] || r.getHeaders()['location'];
+      if (!loc) break; cur = loc;
+      if (/google\.[a-z.]+\/maps/.test(cur)) break;
+    }
+    return json_({ ok: true, url: cur });
+  }
   if (p.whoami) { const s = session_(p.token); return json_(s ? { ok: true, email: s.email } : { ok: false, error: 'bad_token' }); }
   const id = e.parameter.id;
   if (!id) return json_({ ok: true, service: 'roamly' });
