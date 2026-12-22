@@ -235,7 +235,7 @@ function timeNow(t){const now=NOWAT?new Date(NOWAT):new Date(),H=now.getHours()+
  const fd=(i,o)=>fmt(dayDate(t,i),o||{weekday:'long',day:'numeric',month:'short'});
  if(di<0){const d0=t.days[0],first=d0.items.filter(x=>x.type==='place'&&x.time).sort((a,b)=>mm(a)-mm(b))[0];
   return`<div>🗓️ <b style="display:inline">${-di===1?'Trip starts tomorrow':`Trip starts in ${-di} days`}</b> (${fd(0)}).</div>${first?row(first,'FIRST UP'):''}<small class="mute">${-di<=3?'Time to pack: check the Guides tab for checklists and outfits.':'Use Bookings to check flights and stays are confirmed.'}</small>`}
- if(di>=t.days.length)return`<div>🏁 The trip is over (ended ${fd(t.days.length-1)}). Add memories in the Journal tab.</div>`;
+ if(di>=t.days.length)return`<div>🏁 The trip is over (ended ${fd(t.days.length-1)}). Check who still owes whom in the Budget tab.</div>`;
  const d=t.days[di],its=d.items.filter(x=>x.type==='place'&&x.time).sort((a,b)=>mm(a)-mm(b));
  const cur=[...its].reverse().find(x=>mm(x)<=H),nx=its.find(x=>mm(x)>H),later=its.filter(x=>mm(x)>H).slice(1,4);
  let h=`<div style="margin-bottom:8px">📅 <b style="display:inline">Day ${di+1} of ${t.days.length}</b> · ${fd(di)}${cityOf(d)?` · in <b style="display:inline">${esc(cityOf(d))}</b>`:''}${d.sub?`<small style="display:block">${esc(d.sub)}</small>`:''}</div>`;
@@ -265,6 +265,7 @@ function nowSuggest(t,me){const now=new Date(),out=[],H=now.getHours()+now.getMi
  const around=near.filter(x=>x.km<3&&x!==close).slice(0,4);
  if(around.length)out.push(`<div style="margin-top:8px">📌 Planned places near you:${around.map(x=>`<div style="margin-left:6px">• ${esc(x.name)} — ${km(x.km)} <small>(${fmt(dayDate(t,x.di),{weekday:'short',day:'numeric'})}${x.time?' '+x.time:''})</small>${go(x)}</div>`).join('')}</div>`);
  return out.join('')+`<div id="nearfood" style="margin-top:8px"><button class="ghost" data-act="nearfood">🥗 Show food places around me</button></div><small style="display:block;margin-top:6px">Location ±${Math.round(me.acc||0)} m · ${now.toTimeString().slice(0,5)}</small>`}
+document.addEventListener('input',e=>{if(!e.target.closest('#mbody')||!document.getElementById('e-check'))return;const t=T(),[o,err]=readExp(t);document.getElementById('e-check').innerHTML=err?esc(err):o.amt?'✓ Adds up':''});
 document.addEventListener('change',e=>{if(e.target.id==='nowAt'){NOWAT=e.target.value||null;render()}});
 setInterval(()=>{const n=document.getElementById('nowt'),t=T();if(n&&t&&!NOWAT)n.innerHTML=timeNow(t)},60000);
 // ---------- map ----------
@@ -301,17 +302,16 @@ function steps(t){const all=t.days.flatMap(d=>d.items);return[
  ['Add an expense','Log what you spend',t.expenses.length>0,'budget'],
  ['Invite a tripmate','Plan and split costs together',t.travelers.length>1,'settings'],
  ['Optimize a route','Reorder a day to save travel time',!!t.optimized,'itinerary'],
- ['Write in your journal','Capture memories from each day',Object.values(t.journal).some(Boolean),'journal'],
  ['Share your trip','Send a link to friends',!!t.shared,'share']]}
 
 // ---------- render ----------
 const side=document.getElementById('side');
-function render(){const t=T();if(S.tab==='explore')S.tab='overview';if(t)fillTrip(t);
+function render(){const t=T();if(S.tab==='journal')S.tab='overview';if(S.tab==='explore')S.tab='overview';if(t)fillTrip(t);
  document.getElementById('tripSel').innerHTML=S.trips.map(x=>`<option value="${x.id}" ${x.id===t.id?'selected':''}>${esc(x.name)}</option>`).join('');
  const end=dayDate(t,t.days.length-1);
  const ppl=`<span class="row" style="gap:3px">${t.travelers.slice(0,8).map(n=>`<span class="num" title="${esc(n)}">${esc(n[0]||'?').toUpperCase()}</span>`).join('')}${t.travelers.length>8?`<small>+${t.travelers.length-8}</small>`:''}</span>`;
  let h=S.tab==='overview'?guideHero(t):`<div class="tbar"><div class="grow"><b>${esc(t.name)}</b><small>${fmt(dayDate(t,0),{month:'short',day:'numeric'})} – ${fmt(end,{month:'short',day:'numeric',year:'numeric'})} · ${t.days.length} days · ${esc(t.dest)}</small></div>${ppl}<button class="ghost" data-act="settings">✏️</button></div>`;
- h+=`<div class="tabs">${[['overview','Overview'],['itinerary','Itinerary'],['bookings','Bookings'],['guides','Guides'],['budget','Budget'],['journal','Journal']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
+ h+=`<div class="tabs">${[['overview','Overview'],['itinerary','Itinerary'],['bookings','Bookings'],['guides','Guides'],['budget','Budget']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
  h+=({overview,itinerary,bookings,guides,explore,budget,journal})[S.tab](t);
  side.innerHTML=h;drawMap();acct();if(HERE&&S.tab==='overview'){const n=document.getElementById('near');if(n)n.innerHTML=nowSuggest(t,HERE)}if(S.tab==='explore')loadExplore(t)}
 
@@ -321,7 +321,7 @@ function reacts(it){return`<span class="react row">${REACT.map(e=>`<button data-
 function overview(t){const st=steps(t),done=st.filter(s=>s[2]).length,lvl=done<4?'Beginner':done<8?'Proficient':'Expert';let h='';
  h+=`<div class="card" style="border-left:4px solid var(--acc)"><div class="row"><b style="display:inline;font-size:16px">🕒 Right now</b><span class="grow"></span><label class="mute" style="font-size:12px">Preview a time <input type="datetime-local" id="nowAt" value="${NOWAT||''}" style="font-size:12px;padding:3px"></label>${NOWAT?'<button class="ghost" data-act="nowreset">Reset</button>':''}</div><div id="nowt" style="margin-top:8px">${timeNow(t)}</div>
  <div class="row" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><b style="display:inline">📍 Near me</b><span class="grow"></span><button data-act="nearme">${HERE?'↻ Refresh':'Use my location'}</button></div><div id="near" class="mute" style="margin-top:6px">${HERE?'':'Add your location to also get distances, when to leave, and food nearby.'}</div></div>`;
- if(!t.hideSteps)h+=`<div class="card"><div class="row"><span>Roamly level: <b style="display:inline;color:var(--acc)">${lvl}</b></span><span class="grow"></span><span class="mute">${done} of 12</span></div><div class="bar" style="margin:8px 0 10px"><i style="width:${done/12*100}%"></i></div>
+ if(!t.hideSteps)h+=`<div class="card"><div class="row"><span>Roamly level: <b style="display:inline;color:var(--acc)">${lvl}</b></span><span class="grow"></span><span class="mute">${done} of ${st.length}</span></div><div class="bar" style="margin:8px 0 10px"><i style="width:${done/st.length*100}%"></i></div>
  <div class="steps">${st.filter((s,i)=>!t.skipped.includes(i)).map(s=>{const i=st.indexOf(s);return`<div class="step ${s[2]?'done':''}"><b>${s[2]?'✓ ':''}${s[0]}</b><div class="mute">${s[1]}</div><div class="row" style="margin-top:6px"><button class="ghost" data-act="skip" data-i="${i}">Skip</button><span class="grow"></span>${s[2]?'':`<button class="ghost" style="color:var(--acc)" data-act="go" data-to="${s[3]}">Start</button>`}</div></div>`}).join('')}</div>
  <button class="ghost" data-act="hidesteps">Hide steps</button></div>`;
  h+=`<div class="g2"><div class="gcard"><h2>🗺️ The route</h2>${routeSvg(t)}</div>${crewCard(t)}</div><div style="height:14px"></div>`;
@@ -392,18 +392,6 @@ async function loadExplore(t){const k=t.id+t.dest;
  const near=await cache[k].near,nb=document.getElementById('nearby');if(!nb)return;cache.list=near;
  nb.innerHTML=near.length?near.map((p,i)=>`<div class="item guide">${p.img?`<img src="${esc(p.img)}" alt="">`:''}<div class="grow"><b>${esc(p.name)}</b><small>${esc(p.desc)}</small></div><select data-act="addnear" data-i="${i}"><option value="">+ Add</option><option value="s">Places to visit</option>${t.days.map((_,d)=>`<option value="${d}">Day ${d+1}</option>`).join('')}</select></div>`).join(''):'Nothing found nearby.'}
 
-function budget(t){const tot=t.expenses.reduce((a,e)=>a+ +e.amt,0),cats={};t.expenses.forEach(e=>cats[e.cat]=(cats[e.cat]||0)+ +e.amt);
- const ex=[...t.expenses].sort({new:(a,b)=>b.date.localeCompare(a.date),old:(a,b)=>a.date.localeCompare(b.date),hi:(a,b)=>b.amt-a.amt,lo:(a,b)=>a.amt-b.amt}[t.sort||'new']);
- const paid={},owe={};t.travelers.forEach(n=>{paid[n]=0;owe[n]=0});t.expenses.forEach(e=>{paid[e.paidBy]=(paid[e.paidBy]||0)+ +e.amt;const sp=e.split?.length?e.split:t.travelers;sp.forEach(n=>owe[n]=(owe[n]||0)+e.amt/sp.length)});
- let h=`<div class="hero"><div class="big">${money(t,tot)}</div><div>${t.budget?`of ${money(t,t.budget)} budget`:''} <a href="#" data-act="setbudget" style="color:#fff">${t.budget?'Edit':'Set a budget'}</a></div>
- ${t.budget?`<div class="bar" style="margin:10px auto;max-width:300px;background:#fff3"><i style="width:${Math.min(100,tot/t.budget*100)}%"></i></div>`:''}
- <div class="row" style="justify-content:center;margin-top:10px"><button data-act="settings">👤+ Tripmates</button><button data-act="toggle" data-k="showBal">Group balances</button><button data-act="toggle" data-k="showBrk">View breakdown</button></div></div>`;
- if(t.showBal)h+=`<div class="card"><h3>Group balances</h3>${Object.keys(paid).map(n=>{const b=paid[n]-owe[n];return`<div class="row" style="margin-top:6px"><span class="grow">${esc(n)}</span><b style="color:${b>=0?'#2f9e44':'#e03131'}">${b>=0?'gets back':'owes'} ${money(t,Math.abs(b))}</b></div>`}).join('')}</div>`;
- if(t.showBrk)h+=`<div class="card"><h3>Breakdown</h3>${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div style="margin-top:8px"><div class="row"><span class="grow">${esc(c)}</span><span>${money(t,v)}</span></div><div class="bar"><i style="width:${v/tot*100}%"></i></div></div>`).join('')||'<div class="mute">No expenses yet.</div>'}</div>`;
- h+=`<div class="row" style="margin-top:8px"><h2 class="grow">Expenses</h2><select data-tf="sort"><option value="new">Date (newest first)</option><option value="old">Date (oldest first)</option><option value="hi">Amount (high–low)</option><option value="lo">Amount (low–high)</option></select></div>`.replace(`value="${t.sort||'new'}"`,`value="${t.sort||'new'}" selected`);
- h+=ex.map(e=>`<div class="item"><div class="grow"><b>${esc(e.what)}</b><small>${esc(e.cat)} · ${esc(e.date)} · paid by ${esc(e.paidBy)}</small></div><b style="display:inline">${money(t,e.amt)}</b><button class="ghost" data-act="del" data-id="${e.id}">✕</button></div>`).join('')||`<div class="mute">You haven't added any expenses yet. Track your spending and split costs by adding an expense.</div>`;
- return h+`<button style="margin-top:12px" data-act="addexp">+ Add expense</button>`}
-
 function journal(t){const today=new Date(ymd(new Date())+'T00:00'),start=dayDate(t,0),diff=Math.round((start-today)/864e5),last=t.days.length-1;
  const hero=diff>0?`<div class="count">${diff}</div><p style="font-size:18px;font-weight:600">day${diff>1?'s':''} until the adventure starts</p>`:diff>=-last?`<p style="font-size:20px;font-weight:600">Day ${1-diff} of ${t.days.length} — enjoy!</p>`:`<p style="font-size:20px;font-weight:600">Trip complete. Relive the memories below.</p>`;
  return`<div class="hero">${hero}<button data-act="share">↗ Share</button></div>${t.days.map((d,i)=>`<div class="card"><h3>${fmt(dayDate(t,i),{weekday:'long',month:'long',day:'numeric'})}</h3>
@@ -428,11 +416,90 @@ function resModal(type,r){r=r||{};type=r.type||type||'Other';const q=x=>esc(r[x]
  <label class="f">Notes<textarea id="r-notes" rows="2">${q('notes')}</textarea></label>
  <label class="f">${r.file?`📎 ${esc(r.fileName||'file')} attached · replace it:`:'Attach ticket / voucher / PDF (max 1 MB)'}<input type="file" id="r-file"></label>
  <div class="row" style="margin-top:10px"><button data-act="saveres" data-id="${r.id||''}">Save</button><button class="ghost" data-act="close">Cancel</button><span class="grow"></span>${r.id?`<button class="ghost" style="color:#c92a2a" data-act="delres" data-id="${r.id}">Delete</button>`:''}</div>`)}
-function expModal(t){modal(`<h3>Add expense</h3><label class="f">Description<input id="e-what"></label><div class="row"><label class="f grow">Amount (${t.currency})<input type="number" id="e-amt"></label>
- <label class="f grow">Category<select id="e-cat">${['Transport','Lodging','Food','Activities','Shopping','Sightseeing','Other'].map(c=>`<option>${c}</option>`).join('')}</select></label></div>
- <div class="row"><label class="f grow">Date<input type="date" id="e-date" value="${ymd(new Date())}"></label><label class="f grow">Paid by<select id="e-paid">${t.travelers.map(n=>`<option>${esc(n)}</option>`).join('')}</select></label></div>
- <div class="mute">Split between:</div><div class="row">${t.travelers.map(n=>`<label><input type="checkbox" class="e-split" value="${esc(n)}" checked> ${esc(n)}</label>`).join('')}</div>
- <div class="row" style="margin-top:10px"><button data-act="saveexp">Add</button><button class="ghost" data-act="close">Cancel</button></div>`)}
+// ---------- Budget: Splitwise-style shared expenses ----------
+const ECATS={Food:'🍜',Transport:'🚕',Lodging:'🛏️',Activities:'🎟️',Shopping:'🛍️',Flights:'✈️',Groceries:'🛒',Tips:'💁',Other:'🧾'};
+const r2=n=>Math.round(n*100)/100;
+function fx(t,cur){if(!cur||cur===t.currency)return 1;return +(t.fx||{})[cur]||0}
+function baseAmt(t,e){return(+e.amt||0)*fx(t,e.cur)}
+// who paid how much (base currency)
+function paidMap(t,e){const k=fx(t,e.cur),m={};if(e.payers&&Object.keys(e.payers).length)for(const[n,v]of Object.entries(e.payers))m[n]=(+v||0)*k;else m[e.paidBy]=baseAmt(t,e);return m}
+// who owes how much (base currency)
+function shareMap(t,e){const tot=baseAmt(t,e),k=fx(t,e.cur),m={},p=e.parts||{};
+ if(e.kind==='payment'){m[e.to]=tot;return m}
+ const st=e.splitType||'equal';
+ if(st==='exact'){for(const[n,v]of Object.entries(p))if(+v)m[n]=(+v)*k;return m}
+ if(st==='pct'){for(const[n,v]of Object.entries(p))if(+v)m[n]=tot*(+v)/100;return m}
+ if(st==='shares'){const s=Object.values(p).reduce((a,v)=>a+(+v||0),0);if(s)for(const[n,v]of Object.entries(p))if(+v)m[n]=tot*(+v)/s;return m}
+ const who=e.split?.length?e.split:t.travelers;who.forEach(n=>m[n]=tot/who.length);return m}
+function balances(t){const b={};t.travelers.forEach(n=>b[n]=0);
+ t.expenses.forEach(e=>{for(const[n,v]of Object.entries(paidMap(t,e)))b[n]=(b[n]||0)+v;for(const[n,v]of Object.entries(shareMap(t,e)))b[n]=(b[n]||0)-v});
+ for(const n in b)b[n]=r2(b[n]);return b}
+// fewest payments to settle everyone up
+function simplify(b){const cr=[],db=[];for(const[n,v]of Object.entries(b)){if(v>0.5)cr.push([n,v]);else if(v<-0.5)db.push([n,-v])}
+ cr.sort((a,b)=>b[1]-a[1]);db.sort((a,b)=>b[1]-a[1]);const out=[];let i=0,j=0;
+ while(i<db.length&&j<cr.length){const x=Math.min(db[i][1],cr[j][1]);out.push([db[i][0],cr[j][0],r2(x)]);db[i][1]-=x;cr[j][1]-=x;if(db[i][1]<0.5)i++;if(cr[j][1]<0.5)j++}
+ return out}
+function upiLink(t,to,amt){const id=(t.upi||{})[to];if(!id||t.currency!=='₹')return'';return`upi://pay?pa=${encodeURIComponent(id)}&pn=${encodeURIComponent(to)}&am=${amt.toFixed(2)}&cu=INR&tn=${encodeURIComponent(t.name+' settle up')}`}
+
+function budget(t){const me=S.me&&t.travelers.includes(S.me)?S.me:'';const bal=balances(t),debts=simplify(bal);
+ const spend=t.expenses.filter(e=>e.kind!=='payment'),tot=spend.reduce((a,e)=>a+baseAmt(t,e),0);
+ const mine={};spend.forEach(e=>{for(const[n,v]of Object.entries(shareMap(t,e)))mine[n]=(mine[n]||0)+v});
+ const cats={};spend.forEach(e=>cats[e.cat||'Other']=(cats[e.cat||'Other']||0)+baseAmt(t,e));
+ const col=v=>v>0.5?'#2f9e44':v<-0.5?'#e03131':'var(--mute)';
+ let h=`<div class="row" style="margin:14px 0 4px;gap:8px;flex-wrap:wrap"><label class="mute" style="font-size:13px">I am <select data-act="setme">${['',...t.travelers].map(n=>`<option ${n===me?'selected':''} value="${esc(n)}">${n?esc(n):'— pick —'}</option>`).join('')}</select></label><span class="grow"></span>
+  <button data-act="addexp">＋ Add expense</button><button class="pill" data-act="settle">🤝 Settle up</button><button class="ghost" data-act="splitset">⚙️</button></div>`;
+ // summary cards
+ const myb=me?bal[me]||0:0;
+ h+=`<div class="g2" style="margin-top:8px"><div class="gcard"><small class="mute">TOTAL TRIP SPEND</small><div style="font-size:28px;font-weight:800">${money(t,tot)}</div>
+  ${t.budget?`<div class="bar" style="margin:8px 0 4px"><i style="width:${Math.min(100,tot/t.budget*100)}%;${tot>t.budget?'background:#e03131':''}"></i></div><small class="mute">${money(t,t.budget)} budget · ${tot>t.budget?'over by '+money(t,tot-t.budget):money(t,t.budget-tot)+' left'}</small>`:`<a href="#" data-act="setbudget">Set a budget</a>`}
+  ${me?`<div style="margin-top:6px"><small class="mute">Your share: <b style="display:inline">${money(t,mine[me]||0)}</b></small></div>`:''}</div>
+  <div class="gcard"><small class="mute">${me?'YOUR BALANCE':'PICK WHO YOU ARE'}</small>${me?`<div style="font-size:28px;font-weight:800;color:${col(myb)}">${myb>0.5?'you are owed '+money(t,myb):myb<-0.5?'you owe '+money(t,-myb):'all settled up ✓'}</div>
+   ${debts.filter(d=>d[0]===me||d[1]===me).map(([a,b,v])=>`<div class="row" style="margin-top:4px"><span class="grow">${a===me?`You owe <b style="display:inline">${esc(b)}</b>`:`<b style="display:inline">${esc(a)}</b> owes you`}</span><b style="color:${a===me?'#e03131':'#2f9e44'}">${money(t,v)}</b></div>`).join('')}`:`<div class="mute" style="margin-top:6px">Choose your name at the top to see what you owe and are owed.</div>`}</div></div>`;
+ // balances
+ h+=`<h2>Group balances</h2><div class="gcard">${t.travelers.map(n=>{const v=bal[n]||0;return`<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line)"><span class="num">${esc(n[0]||'?')}</span><span class="grow">${esc(n)}${n===me?' (you)':''}</span><small class="mute" style="margin-right:10px">share ${money(t,mine[n]||0)}</small><b style="color:${col(v)}">${v>0.5?'gets back '+money(t,v):v<-0.5?'owes '+money(t,-v):'settled'}</b></div>`}).join('')}
+  <h3 style="margin-top:14px">Suggested payments <small class="mute">(fewest transfers)</small></h3>${debts.map(([a,b,v])=>{const u=upiLink(t,b,v);return`<div class="row" style="margin-top:6px"><span class="grow"><b style="display:inline">${esc(a)}</b> → <b style="display:inline">${esc(b)}</b></span><b>${money(t,v)}</b>${u?`<a class="kbtn" style="background:#5f259f" href="${u}">Pay UPI</a>`:''}<button class="ghost" data-act="recordpay" data-from="${esc(a)}" data-to="${esc(b)}" data-amt="${v}">Mark paid</button></div>`}).join('')||'<div class="mute">Everyone is settled up 🎉</div>'}</div>`;
+ // breakdown
+ if(tot)h+=`<h2>Where the money went</h2><div class="gcard">${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div style="margin-top:6px"><div class="row"><span class="grow">${ECATS[c]||'🧾'} ${esc(c)}</span><span>${money(t,v)} <small class="mute">${Math.round(v/tot*100)}%</small></span></div><div class="bar"><i style="width:${v/tot*100}%"></i></div></div>`).join('')}</div>`;
+ // list with filters
+ const f=S.ef||'',fc=S.ec||'';let ex=[...t.expenses].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||0);
+ if(f)ex=ex.filter(e=>paidMap(t,e)[f]||shareMap(t,e)[f]);if(fc)ex=ex.filter(e=>(e.kind==='payment'?'Payments':e.cat)===fc);
+ h+=`<div class="row" style="margin-top:22px;gap:8px;flex-wrap:wrap"><h2 class="grow" style="margin:0;border:0">Expenses</h2>
+  <select data-act="ef"><option value="">Everyone</option>${t.travelers.map(n=>`<option ${n===f?'selected':''}>${esc(n)}</option>`).join('')}</select>
+  <select data-act="ec"><option value="">All categories</option>${[...Object.keys(ECATS),'Payments'].map(c=>`<option ${c===fc?'selected':''}>${c}</option>`).join('')}</select>
+  <button class="ghost" data-act="expcsv">⬇ CSV</button></div><div class="gcard" style="margin-top:8px">`;
+ let lastD='';
+ h+=ex.map(e=>{const d=e.date||'';const head=d!==lastD?`<div class="mute" style="font-size:12px;font-weight:700;margin:10px 0 2px">${d?fmt(new Date(d+'T00:00'),{weekday:'short',day:'numeric',month:'short'}):'No date'}</div>`:'';lastD=d;
+  const pm=paidMap(t,e),sm=shareMap(t,e),payers=Object.keys(pm),orig=e.cur&&e.cur!==t.currency?` <small class="mute">(${esc(e.cur)} ${(+e.amt).toLocaleString()})</small>`:'';
+  let mineTxt='';if(me){const v=(pm[me]||0)-(sm[me]||0);mineTxt=Math.abs(v)<0.5?'<small class="mute">not involved</small>':`<small style="color:${col(v)}">${v>0?'you lent':'you borrowed'} ${money(t,Math.abs(v))}</small>`}
+  if(e.kind==='payment')return head+`<div class="item" style="cursor:pointer" data-act="editexp" data-id="${e.id}"><span style="font-size:20px">🤝</span><div class="grow"><b>${esc(e.paidBy)} paid ${esc(e.to)}</b><small>Settlement</small></div><b>${money(t,baseAmt(t,e))}</b></div>`;
+  return head+`<div class="item" style="cursor:pointer" data-act="editexp" data-id="${e.id}"><span style="font-size:20px">${ECATS[e.cat]||'🧾'}</span><div class="grow"><b>${esc(e.what)}${e.receipt?' 📎':''}</b><small>${payers.length>1?payers.length+' people paid':esc(payers[0]||'')+' paid'} · split ${({equal:'equally',exact:'by amounts',pct:'by %',shares:'by shares'})[e.splitType||'equal']} between ${Object.keys(sm).length}</small>${e.notes?`<small>${esc(e.notes)}</small>`:''}</div><div style="text-align:right"><b>${money(t,baseAmt(t,e))}</b>${orig}<br>${mineTxt}</div></div>`}).join('')||`<div class="mute">No expenses yet. Add one and choose who paid and how to split it, like Splitwise.</div>`;
+ return h+`</div>`}
+
+function expModal(t,e,pay){e=e||{};const isPay=pay||e.kind==='payment',P=t.travelers,st=e.splitType||'equal',parts=e.parts||{},split=e.split?.length?e.split:P,curs=[t.currency,...Object.keys(t.fx||{})];
+ if(isPay)return modal(`<h3>🤝 ${e.id?'Edit':'Record'} a payment</h3><div class="row"><label class="f grow">From<select id="e-paid">${P.map(n=>`<option ${n===(e.paidBy||pay?.from||S.me)?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label class="f grow">To<select id="e-to">${P.map(n=>`<option ${n===(e.to||pay?.to)?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
+  <div class="row"><label class="f grow">Amount (${t.currency})<input type="number" id="e-amt" value="${e.amt||pay?.amt||''}"></label><label class="f grow">Date<input type="date" id="e-date" value="${e.date||ymd(new Date())}"></label></div>
+  <div class="row" style="margin-top:10px"><button data-act="saveexp" data-id="${e.id||''}" data-pay="1">Save payment</button><button class="ghost" data-act="close">Cancel</button><span class="grow"></span>${e.id?`<button class="ghost" style="color:#c92a2a" data-act="delexp" data-id="${e.id}">Delete</button>`:''}</div>`);
+ const multi=e.payers&&Object.keys(e.payers).length>1;
+ modal(`<h3>${e.id?'Edit expense':'Add an expense'}</h3><label class="f">Description<input id="e-what" value="${esc(e.what||'')}" placeholder="e.g. Dinner at Home Hoi An"></label>
+ <div class="row"><label class="f grow">Amount<input type="number" step="any" id="e-amt" value="${e.amt||''}"></label><label class="f">Currency<select id="e-cur">${curs.map(c=>`<option ${c===(e.cur||t.currency)?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+ <label class="f grow">Category<select id="e-cat">${Object.entries(ECATS).map(([c,i])=>`<option value="${c}" ${c===e.cat?'selected':''}>${i} ${c}</option>`).join('')}</select></label><label class="f">Date<input type="date" id="e-date" value="${e.date||ymd(new Date())}"></label></div>
+ <div class="f" style="margin-top:6px"><b style="display:inline">Paid by</b> <label style="font-size:12px;margin-left:8px"><input type="checkbox" id="e-multi" ${multi?'checked':''} data-act="expmulti"> more than one person</label></div>
+ <div id="e-payers">${multi?P.map(n=>`<label class="row" style="margin:2px 0"><span class="grow">${esc(n)}</span><input type="number" step="any" class="e-payer" data-n="${esc(n)}" value="${e.payers[n]||''}" style="width:110px"></label>`).join(''):`<select id="e-paid">${P.map(n=>`<option ${n===(e.paidBy||S.me)?'selected':''}>${esc(n)}</option>`).join('')}</select>`}</div>
+ <div class="f" style="margin-top:10px"><b style="display:inline">Split</b></div><div class="seg" style="margin:4px 0 8px">${[['equal','= Equally'],['exact','1.23 Amounts'],['pct','% Percent'],['shares','▤ Shares']].map(([k,l])=>`<button type="button" data-act="expst" data-st="${k}" class="${k===st?'on':''}">${l}</button>`).join('')}</div><input type="hidden" id="e-st" value="${st}">
+ <div id="e-parts">${P.map(n=>st==='equal'?`<label class="row" style="margin:2px 0"><input type="checkbox" class="e-split" value="${esc(n)}" ${split.includes(n)?'checked':''}><span class="grow">${esc(n)}</span></label>`:`<label class="row" style="margin:2px 0"><span class="grow">${esc(n)}</span><input type="number" step="any" class="e-part" data-n="${esc(n)}" value="${parts[n]??(st==='shares'?1:'')}" style="width:110px"><small class="mute" style="width:20px">${st==='pct'?'%':st==='shares'?'×':''}</small></label>`).join('')}</div>
+ <div id="e-check" class="mute" style="font-size:12px;margin-top:4px"></div>
+ <label class="f">Notes<input id="e-notes" value="${esc(e.notes||'')}"></label><label class="f">${e.receipt?'📎 Receipt attached · replace:':'Receipt photo (optional, max 1 MB)'}<input type="file" id="e-rcpt" accept="image/*,application/pdf"></label>
+ ${e.receipt?`<a href="${e.receipt}" target="_blank" rel="noopener">View receipt</a>`:''}
+ <div class="row" style="margin-top:10px"><button data-act="saveexp" data-id="${e.id||''}">Save</button><button class="ghost" data-act="close">Cancel</button><span class="grow"></span>${e.id?`<button class="ghost" style="color:#c92a2a" data-act="delexp" data-id="${e.id}">Delete</button>`:''}</div>`)}
+// read the form back into an expense object; returns [obj, error]
+function readExp(t){const v=id=>(document.getElementById(id)?.value||'').trim(),amt=+v('e-amt'),P=t.travelers,o={what:v('e-what'),amt,cur:v('e-cur'),cat:v('e-cat'),date:v('e-date'),notes:v('e-notes'),splitType:v('e-st')||'equal'};
+ if(document.getElementById('e-multi')?.checked){o.payers={};document.querySelectorAll('.e-payer').forEach(i=>{if(+i.value)o.payers[i.dataset.n]=+i.value});o.paidBy=Object.keys(o.payers)[0]||P[0];const s=Object.values(o.payers).reduce((a,b)=>a+b,0);if(Math.abs(s-amt)>0.01)return[o,`Payers add up to ${s}, not ${amt}.`]}
+ else{o.paidBy=v('e-paid');o.payers=null}
+ if(o.splitType==='equal'){o.split=[...document.querySelectorAll('.e-split:checked')].map(x=>x.value);o.parts=null;if(!o.split.length)return[o,'Pick at least one person to split with.']}
+ else{o.parts={};document.querySelectorAll('.e-part').forEach(i=>{if(+i.value)o.parts[i.dataset.n]=+i.value});o.split=Object.keys(o.parts);const s=Object.values(o.parts).reduce((a,b)=>a+b,0);
+  if(o.splitType==='exact'&&Math.abs(s-amt)>0.01)return[o,`Amounts add up to ${r2(s)} of ${amt} (${r2(amt-s)} left).`];if(o.splitType==='pct'&&Math.abs(s-100)>0.01)return[o,`Percentages add up to ${r2(s)}%, need 100%.`];if(!s)return[o,'Enter at least one share.']}
+ return[o,'']}
+
 const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function encodeTrip(t){const {id,...rest}=t;rest.res=rest.res.map(({file,...r})=>r);const s=new Blob([JSON.stringify(rest)]).stream().pipeThrough(new CompressionStream('gzip'));return b64u(await new Response(s).arrayBuffer())}
@@ -581,9 +648,31 @@ const A={
   flash(`Day scheduled: sightseeing from 09:30, lunch at ${mt.lunch}, dinner at ${mt.dinner}.`)},
  toggle:(t,el)=>t[el.dataset.k]=!t[el.dataset.k],
  setbudget:t=>{const v=prompt('Trip budget ('+t.currency+')',t.budget||'');if(v===null)return'skip';t.budget=+v||0},
- addexp:t=>expModal(t),
- saveexp:t=>{const v=id=>document.getElementById(id).value,amt=+v('e-amt');if(!v('e-what')||!amt)return'skip';
-  t.expenses.push({id:uid(),what:v('e-what'),amt,cat:v('e-cat'),date:v('e-date'),paidBy:v('e-paid'),split:[...document.querySelectorAll('.e-split:checked')].map(x=>x.value)});M.hidden=true},
+ addexp:t=>{expModal(t);return'skip'},
+ saveexp:(t,el)=>{const f=document.getElementById('e-rcpt')?.files?.[0],old=el.dataset.id?t.expenses.find(x=>x.id===el.dataset.id):null;let o;
+  if(el.dataset.pay){const v=id=>document.getElementById(id).value;o={kind:'payment',paidBy:v('e-paid'),to:v('e-to'),amt:+v('e-amt'),date:v('e-date'),what:'Payment',cat:'Payments'};if(!o.amt||o.paidBy===o.to){alert('Enter an amount and two different people.');return'skip'}}
+  else{let err;[o,err]=readExp(t);if(!o.what||!o.amt){err='Add a description and amount.'}if(o.cur&&o.cur!==t.currency&&!fx(t,o.cur))err='Set the '+o.cur+' rate in ⚙️ first.';if(err){document.getElementById('e-check').innerHTML=`<b style="color:#c92a2a">${esc(err)}</b>`;return'skip'}}
+  const r=old||{id:uid()};Object.assign(r,o);if(!old)t.expenses.push(r);
+  const done=()=>{M.hidden=true;save();render()};
+  if(f&&f.size<=1e6){const rd=new FileReader();rd.onload=()=>{r.receipt=rd.result;done()};rd.readAsDataURL(f);return'async'}if(f)alert('Receipt is over 1 MB, saved without it.');done();return'async'},
+ editexp:(t,el)=>{const e=t.expenses.find(x=>x.id===el.dataset.id);if(e)expModal(t,e);return'skip'},
+ delexp:(t,el)=>{if(!confirm('Delete this expense?'))return'skip';t.expenses=t.expenses.filter(x=>x.id!==el.dataset.id);M.hidden=true},
+ settle:t=>{expModal(t,null,{from:S.me});return'skip'},
+ recordpay:(t,el)=>{expModal(t,null,{from:el.dataset.from,to:el.dataset.to,amt:+el.dataset.amt});return'skip'},
+ setme:(t,el)=>{S.me=el.value},ef:(t,el)=>{S.ef=el.value},ec:(t,el)=>{S.ec=el.value},
+ expst:(t,el)=>{const[o]=readExp(t),id=document.querySelector('[data-act=saveexp]').dataset.id,old=id?t.expenses.find(x=>x.id===id):{};const st=el.dataset.st;
+  expModal(t,{...old,...o,splitType:st,parts:st===(o.splitType)?o.parts:null,receipt:old?.receipt,id:old?.id});return'skip'},
+ expmulti:(t,el)=>{const[o]=readExp(t),id=document.querySelector('[data-act=saveexp]').dataset.id,old=id?t.expenses.find(x=>x.id===id):{};
+  const pay=el.checked?Object.fromEntries(t.travelers.map(n=>[n,n===o.paidBy?o.amt:0])):null;expModal(t,{...old,...o,payers:el.checked?pay:null,receipt:old?.receipt,id:old?.id});return'skip'},
+ expcsv:t=>{const rows=[['Date','Description','Category','Amount','Currency','Amount ('+t.currency+')','Paid by','Split',...t.travelers]];
+  t.expenses.forEach(e=>{const sm=shareMap(t,e),pm=paidMap(t,e);rows.push([e.date,e.kind==='payment'?`${e.paidBy} paid ${e.to}`:e.what,e.cat,e.amt,e.cur||t.currency,r2(baseAmt(t,e)),Object.keys(pm).join(' + '),e.kind==='payment'?'payment':e.splitType||'equal',...t.travelers.map(n=>r2((pm[n]||0)-(sm[n]||0)))])});
+  const csv=rows.map(r=>r.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=(t.name||'trip')+' expenses.csv';a.click();return'skip'},
+ splitset:t=>{modal(`<h3>⚙️ Budget settings</h3><label class="f">Trip budget (${t.currency})<input type="number" id="b-budget" value="${t.budget||''}"></label>
+  <label class="f">Other currencies: 1 unit = how many ${t.currency}? (one per line, e.g. VND=0.0034)<textarea id="b-fx" rows="3">${Object.entries(t.fx||{}).map(([k,v])=>k+'='+v).join('\n')||'VND=0.0034\nUSD=86'}</textarea></label>
+  <div class="mute" style="margin:10px 0 4px">UPI IDs so tripmates can pay with one tap (optional)</div>${t.travelers.map(n=>`<label class="row" style="margin:3px 0"><span style="width:110px">${esc(n)}</span><input class="grow b-upi" data-n="${esc(n)}" value="${esc((t.upi||{})[n]||'')}" placeholder="name@okicici"></label>`).join('')}
+  <p class="mute" style="font-size:12px">Add or rename people in Trip settings.</p><div class="row" style="margin-top:10px"><button data-act="savesplitset">Save</button><button class="ghost" data-act="close">Cancel</button></div>`);return'skip'},
+ savesplitset:t=>{t.budget=+document.getElementById('b-budget').value||0;t.fx={};document.getElementById('b-fx').value.split('\n').forEach(l=>{const m=l.match(/^\s*([A-Za-z]{3})\s*=\s*([\d.]+)/);if(m&&+m[2])t.fx[m[1].toUpperCase()]=+m[2]});
+  t.upi={};document.querySelectorAll('.b-upi').forEach(i=>{if(i.value.trim())t.upi[i.dataset.n]=i.value.trim()});M.hidden=true},
  savesettings:t=>{const v=id=>document.getElementById(id).value;t.name=v('s-name')||t.name;if(v('s-dest')!==t.dest){t.dest=v('s-dest');delete t.center}t.start=v('s-start')||t.start;t.currency=v('s-cur');
   t.travelers=v('s-trav').split(',').map(s=>s.trim()).filter(Boolean);if(!t.travelers.length)t.travelers=['You'];
   const n=Math.max(1,Math.min(60,+v('s-days')||t.days.length));while(t.days.length<n)t.days.push({id:uid(),sub:'',items:[]});if(n<t.days.length&&confirm('Remove the last '+(t.days.length-n)+' day(s)?'))t.days.length=n;M.hidden=true},
