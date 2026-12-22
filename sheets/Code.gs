@@ -118,3 +118,6 @@ function writeReadable_(t) {
     m.name, (d.mealTimes || {})[k] || '', m.cuisine + (m.hours ? ' · ' + m.hours : ''), m.lat, m.lng])));
   replaceRows_(sheet_('Itinerary', ['trip id', 'trip', 'day', 'type', 'name / text', 'time', 'notes / checklist', 'lat', 'lng']), t.id, rows);
 }
+
+// Run this once from the editor (Run ▶) to let the script send login-code emails.
+function authorize() { MailApp.getRemainingDailyQuota(); }
