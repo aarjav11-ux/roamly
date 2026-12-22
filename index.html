@@ -64,6 +64,11 @@ body{background:var(--cream);font-family:Inter,system-ui,-apple-system,sans-seri
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}.seg button{background:none;color:var(--mute);border-radius:0}.seg button.on{background:var(--g1);color:#fff}
 @media (max-width:600px){.grow-row{grid-template-columns:1fr;gap:2px}.gday{grid-template-columns:54px minmax(0,1fr)}.dchip{font-size:9px!important;margin:5px 2px 0!important}.gdate b{font-size:20px}.ghero h1{font-size:26px}}
 @media (max-width:800px){main{grid-template-columns:1fr;height:auto}#map{height:40vh;order:-1}#side{overflow:visible}}
+.tabs{gap:4px;padding:10px 0;margin:0 -16px 6px;padding-left:16px;padding-right:16px;border-bottom:1px solid var(--line);box-shadow:0 6px 10px -10px #0003}
+.tabs button{font-size:14px;font-weight:600;padding:8px 14px;border:0;border-radius:99px;color:var(--mute)}.tabs button.on{background:var(--acc);color:#fff}.tabs button:not(.on):hover{background:#134e4a12;color:var(--acc)}
+.tbar{display:flex;align-items:center;gap:12px;padding:14px 0 4px}.tbar b{display:block;font-size:20px}.tbar small{color:var(--mute)}
+#side h2{font-size:19px;font-weight:700;color:var(--g1,#134e4a);margin:26px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}.gcard h2{border:0!important;padding:0!important;margin:0 0 10px!important}
+@media (min-width:1100px){main{grid-template-columns:minmax(560px,1fr) minmax(380px,38%)}#side{padding:0 28px 60px}.tabs{margin:0 -28px 8px;padding-left:28px;padding-right:28px}}
 </style>
 </head>
 <body>
@@ -279,10 +284,9 @@ const side=document.getElementById('side');
 function render(){const t=T();if(t)fillTrip(t);
  document.getElementById('tripSel').innerHTML=S.trips.map(x=>`<option value="${x.id}" ${x.id===t.id?'selected':''}>${esc(x.name)}</option>`).join('');
  const end=dayDate(t,t.days.length-1);
- let h=guideHero(t)+`<div class="card"><input data-tf="name" value="${esc(t.name)}" style="width:100%;font-size:22px;font-weight:700;border:0;background:none;padding:0">
- <div class="row" style="margin-top:6px"><span class="mute">📅 ${fmt(dayDate(t,0),{month:'short',day:'numeric'})} – ${fmt(end,{month:'short',day:'numeric',year:'numeric'})} · ${t.days.length} days · ${esc(t.dest)}</span><span class="grow"></span>
- ${t.travelers.map(n=>`<span class="num" title="${esc(n)}" style="background:var(--hero)">${esc(n[0]||'?').toUpperCase()}</span>`).join('')}</div></div>
- <div class="tabs">${[['overview','Overview'],['itinerary','Itinerary'],['bookings','Bookings'],['guides','Guides'],['explore','Explore'],['budget','Budget'],['journal','Journal']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
+ const ppl=`<span class="row" style="gap:3px">${t.travelers.slice(0,8).map(n=>`<span class="num" title="${esc(n)}">${esc(n[0]||'?').toUpperCase()}</span>`).join('')}${t.travelers.length>8?`<small>+${t.travelers.length-8}</small>`:''}</span>`;
+ let h=S.tab==='overview'?guideHero(t):`<div class="tbar"><div class="grow"><b>${esc(t.name)}</b><small>${fmt(dayDate(t,0),{month:'short',day:'numeric'})} – ${fmt(end,{month:'short',day:'numeric',year:'numeric'})} · ${t.days.length} days · ${esc(t.dest)}</small></div>${ppl}<button class="ghost" data-act="settings">✏️</button></div>`;
+ h+=`<div class="tabs">${[['overview','Overview'],['itinerary','Itinerary'],['bookings','Bookings'],['guides','Guides'],['explore','Explore'],['budget','Budget'],['journal','Journal']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
  h+=({overview,itinerary,bookings,guides,explore,budget,journal})[S.tab](t);
  side.innerHTML=h;drawMap();acct();if(HERE&&S.tab==='overview'){const n=document.getElementById('near');if(n)n.innerHTML=nowSuggest(t,HERE)}if(S.tab==='explore')loadExplore(t)}
 
